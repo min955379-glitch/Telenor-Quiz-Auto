@@ -5,7 +5,7 @@ final class Store{
  // v2.1 is Accessibility-only: drop any old mode choice on first run.
  static void migrate(Context c){if(p(c).contains("mode"))p(c).edit().remove("mode").apply();}
  static String today(){SimpleDateFormat f=new SimpleDateFormat("yyyy-MM-dd",Locale.US);f.setTimeZone(TimeZone.getTimeZone("Asia/Karachi"));return f.format(new Date());}
- static void log(Context c,String s){String old=p(c).getString("log","");String t=new SimpleDateFormat("HH:mm:ss",Locale.US).format(new Date());String v=t+" "+s+"\n"+old;p(c).edit().putString("log",v.substring(0,Math.min(4000,v.length()))).apply();}
+ static void log(Context c,String s){String old=p(c).getString("log","");String t=new SimpleDateFormat("HH:mm:ss",Locale.US).format(new Date());String v=t+" "+s+"\n"+old;String[] ls=v.split("\n");if(ls.length>100)v=String.join("\n",java.util.Arrays.copyOf(ls,100));p(c).edit().putString("log",v.substring(0,Math.min(12000,v.length()))).apply();}
  static void saveAnswers(Context c,JSONArray a){p(c).edit().putString("answers",a.toString()).putString("answers_date",today()).apply();updateWidget(c);}
  static JSONArray answers(Context c){try{return new JSONArray(p(c).getString("answers","[]"));}catch(Exception e){return new JSONArray();}}
  static boolean answersToday(Context c){return today().equals(p(c).getString("answers_date",""))&&answers(c).length()>0;}
@@ -17,7 +17,7 @@ final class Store{
  static void setLoading(Context c,boolean v){p(c).edit().putBoolean("loading",v).apply();updateWidget(c);}
  static void setActive(Context c,boolean v){
   SharedPreferences.Editor e=p(c).edit().putBoolean("active",v);
-  if(v){e.putLong("started",System.currentTimeMillis()).putInt("stage",-1).putBoolean("loading",false).remove("fail_reason").remove("fail_date");}
+  if(v){e.putLong("started",System.currentTimeMillis()).putInt("stage",claimedToday(c,"free_mbs_claimed_date")&&!claimedToday(c,"quiz_claimed_date")?2:-1).putBoolean("loading",false).remove("fail_reason").remove("fail_date");}
   e.apply();updateWidget(c);}
  static void setFailure(Context c,String reason){
   p(c).edit().putBoolean("active",false).putBoolean("loading",false)
@@ -34,12 +34,16 @@ final class Store{
  static void markClaimed(Context c,String k){
   boolean wasDone=doneToday(c);
   SharedPreferences.Editor e=p(c).edit().putString(k,today());
-  if("quiz_claimed_date".equals(k))e.remove("fail_reason").remove("fail_date");
+  e.remove("fail_reason").remove("fail_date");
   e.apply();updateWidget(c);
-  if("quiz_claimed_date".equals(k)&&!wasDone)vibrate(c);}
+  if(doneToday(c)&&!wasDone)vibrate(c);}
  static boolean claimedToday(Context c,String k){return today().equals(p(c).getString(k,""));}
- // Proof-based completion of today's tasks (quiz win / already-played proof).
- static boolean doneToday(Context c){return claimedToday(c,"quiz_claimed_date");}
+ // Claimed only when BOTH Free MBs and Quiz have proof today.
+ static boolean doneToday(Context c){return claimedToday(c,"quiz_claimed_date")&&claimedToday(c,"free_mbs_claimed_date");}
+ static void setPartFailure(Context c,String part,String reason){
+  p(c).edit().putString(part+"_fail",QuizLogic.shortFailure(reason)).putString(part+"_fail_date",today()).apply();}
+ static String partFailure(Context c,String part){
+  return today().equals(p(c).getString(part+"_fail_date",""))?p(c).getString(part+"_fail",""):"";}
  static int stage(Context c){return p(c).getInt("stage",0);}
  static void setStage(Context c,int v){p(c).edit().putInt("stage",v).apply();}
  static void updateWidget(Context c){try{QuizWidget.updateAll(c);}catch(Exception ignored){}}

@@ -3,7 +3,7 @@ import java.util.*;
 public class QuizLogicTest{static int n=0;static void t(boolean b,String s){n++;if(!b)throw new AssertionError(s);}
 public static void main(String[]a){
  // version single source
- t(Config.VERSION_CODE==8,"versionCode 8");t("2.2".equals(Config.VERSION_NAME),"versionName 2.2");
+ t(Config.VERSION_CODE==9,"versionCode 9");t("2.3".equals(Config.VERSION_NAME),"versionName 2.3");
  t(Config.MAX_ANSWERS==10,"max 10 answers");
  t(QuizLogic.validAnswerCount(10),"10 ok");t(QuizLogic.validAnswerCount(5),"5 ok");
  t(!QuizLogic.validAnswerCount(11),"11 refused");t(!QuizLogic.validAnswerCount(0),"0 refused");
@@ -15,7 +15,13 @@ public static void main(String[]a){
  t(QuizLogic.isAdClaimNow("CLAIM NOW"),"ad claim now detected");
  t(!QuizLogic.isClaimButton("CLAIM NOW"),"claim now not claim button");
  t(!QuizLogic.isClaimButton("Claim Now"),"claim now mixed case");
- t(QuizLogic.isForbidden("CLAIM NOW"),"claim now forbidden");
+ t(QuizLogic.isForbidden("CLAIM NOW"),"claim now forbidden by default");
+ // Bug3: Claim Now only on confirmed Free MBs / after own quiz answers
+ t(QuizLogic.claimNowAllowed("Claim Now","Free MBs DAY 6 150 MBs Internet MBs",false),"claim now free screen");
+ t(!QuizLogic.claimNowAllowed("Claim Now","Home Rewards Zone CLAIM NOW",false),"claim now home ad blocked");
+ t(!QuizLogic.claimNowAllowed("Claim Now","Play & Win Test Your Skills CLAIM NOW",false),"claim now before quiz blocked");
+ t(QuizLogic.claimNowAllowed("Claim Now","You Win Claim Now",true),"claim now after answers");
+ t(!QuizLogic.claimNowAllowed("Buy Now","Free MBs DAY 6",false),"buy never allowed");
  t(!QuizLogic.isNext("CLAIM NOW"),"claim now not next");
  t(QuizLogic.isClaimButton("Collect"),"collect");t(QuizLogic.isClaimButton("Claim"),"claim");
  t(!QuizLogic.isClaimButton("Buy Now"),"no buy claim");
@@ -28,6 +34,7 @@ public static void main(String[]a){
  t(QuizLogic.isQuizProof("Congratulations You Win 100 MBs"),"quiz proof win");
  t(QuizLogic.isQuizProof("You have already played today"),"quiz proof already");
  t(!QuizLogic.isQuizProof("Play & Win CLAIM NOW"),"ad is not quiz proof");
+ t(!QuizLogic.isQuizProof("You Win CLAIM NOW"),"you win ad alone not proof");
  t(!QuizLogic.isQuizProof("Question 3 of 10 Next Claim"),"quiz screen is not proof");
  t(QuizLogic.isFreeMbsScreen("Free MBs DAY 1 25 MBs Availed"),"freembs screen");
  t(QuizLogic.isNav("Play & Win"),"nav");t(QuizLogic.isNav("Free MBs"),"nav free");t(QuizLogic.isNext("Next"),"next");t(!QuizLogic.isNext("Buy Now"),"next not buy");
@@ -42,6 +49,19 @@ public static void main(String[]a){
  t(!QuizLogic.isHomeScreen("Settings Notifications Language Privacy"),"settings not home");
  t(QuizLogic.needsHomeRecovery("Settings Notifications"),"needs recovery");
  t(QuizLogic.hasBottomNav("Home Packages Self Service Infotainment"),"bottom nav");
+ // Bug1 fake Home top: Rewards Zone below fold, still Home
+ t(QuizLogic.isHomeScreen("Hello Balance Rs 0 Remaining Usage Social Data Data Buy Package Recharge Home Packages Self Service Infotainment"),"home top no rewards visible");
+ // Bug2 fake Free MBs: title never candidate, lowest non-availed day
+ t(QuizLogic.todayFreeDay(Arrays.asList("Free MBs","DAY 1","25 MBs | Availed","DAY 2","50 MBs | Availed","DAY 3","80 MBs"))==3,"today day 3");
+ t(QuizLogic.todayFreeDay(Arrays.asList("Free MBs","DAY 1","25 MBs | Availed"))==-1,"all availed no today");
+ t(QuizLogic.isTitleOnly("Free MBs"),"title only");
+ // engine classify / popup / loading / urdu / redact
+ t("Home".equals(QuizLogic.classify("Remaining Usage Home Packages Self Service Infotainment")),"classify home");
+ t("Free MBs".equals(QuizLogic.classify("Free MBs DAY 1 Availed")),"classify free");
+ t(QuizLogic.isLoading("Please wait"),"loading");
+ t(QuizLogic.isPopup("Special offer Not now"),"popup");
+ t(QuizLogic.looksUrdu("یہ ایک اردو اسکرین ہے براہ کرم"),"urdu detect");
+ t(!QuizLogic.redact("03485581969 Balance Rs 0.00").contains("0348"),"redact phone/balance");
  t(!QuizLogic.hasBottomNav("Settings Notifications"),"no bottom nav");
  // tile behind bottom bar
  t(QuizLogic.tileSafe(400,600,2000,1800),"tile above bar safe");

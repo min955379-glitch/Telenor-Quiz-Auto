@@ -123,14 +123,21 @@ public class MainActivity extends Activity{
   root.addView(version,lp(-1,-2,14));
   setContentView(sv);refresh();
  }
- String debug(){return "Telenor Quiz Auto "+Config.VERSION_NAME+" ("+Config.VERSION_CODE+")"
-  +"\nRunning: "+Store.running(this)
-  +"\nAccessibility really ON (Settings.Secure): "+A11yCheck.reallyOn(this)
-  +"\nClaimed today (proof): "+Store.doneToday(this)
+ String debug(){android.util.DisplayMetrics dm=getResources().getDisplayMetrics();
+  return "Telenor Quiz Auto "+Config.VERSION_NAME+" ("+Config.VERSION_CODE+")"
+  +"\nAndroid: "+Build.VERSION.RELEASE+" ("+Build.VERSION.SDK_INT+") "+Build.MANUFACTURER+" "+Build.MODEL
+  +"\nScreen: "+dm.widthPixels+"x"+dm.heightPixels+" density "+dm.density+" fontScale "+getResources().getConfiguration().fontScale
+  +"\nRunning: "+Store.running(this)+" stage "+Store.stage(this)
+  +"\nDetected screen: "+Store.p(this).getString("detected_screen","-")
+  +"\nAccessibility really ON: "+A11yCheck.reallyOn(this)
+  +"\nFree MBs proof today: "+Store.claimedToday(this,"free_mbs_claimed_date")+" fail: "+Store.partFailure(this,"free")
+  +"\nQuiz proof today: "+Store.claimedToday(this,"quiz_claimed_date")+" fail: "+Store.partFailure(this,"quiz")
+  +"\nClaimed both today: "+Store.doneToday(this)
   +"\nFailure: "+Store.failure(this)
   +"\nAnswers date: "+Store.p(this).getString("answers_date","-")+" count "+Store.answers(this).length()
-  +"\nLog:\n"+Store.p(this).getString("log","")
-  +"\nLast screen:\n"+Store.p(this).getString("last_screen","");}
+  +"\nLast 100 actions:\n"+Store.p(this).getString("log","")
+  +"\nLast failed/current screen texts:\n"+QuizLogic.redact(Store.p(this).getString("last_screen",""))
+  +"\nScreen dump (text | id click sel bounds):\n"+Store.p(this).getString("screen_dump","");}
  void refresh(){
   if(claimBtn==null)return;
   boolean run=Store.running(this),done=Store.doneToday(this);
@@ -145,7 +152,8 @@ public class MainActivity extends Activity{
   String fail=Store.failure(this);
   failLine.setText(fail);failLine.setVisibility(fail.isEmpty()?View.GONE:View.VISIBLE);
   claimInfo.setText(done?"Claimed today ✓"
-   :Store.claimedToday(this,"free_mbs_claimed_date")?"Free MBs claimed — quiz not yet"
+   :Store.claimedToday(this,"free_mbs_claimed_date")?"Free MBs ✓ — Quiz not yet"
+   :Store.claimedToday(this,"quiz_claimed_date")?"Quiz ✓ — Free MBs not yet"
    :"Not claimed yet today");
   int n=Store.answers(this).length();
   String date=Store.p(this).getString("answers_date","");
