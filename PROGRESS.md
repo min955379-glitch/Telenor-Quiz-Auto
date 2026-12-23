@@ -38,7 +38,8 @@ Release: https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/tag/v2.1
 Release: https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/tag/v2.2 — downloaded release APK verified: SHA-256 `24ec71bbc79ff95f636c8ca16abfb1d7e771894e4622aa4bf030400fa16b027c` matches local APK, 42,076 bytes, signing cert SHA-256 `3a9c3867ac3bbd6a57586b2686f3b227274b9d22def94e765c9b0f4392ed676b` identical to v2.1, package `com.ibrahim.telenorquizauto` versionCode 8 / 2.2. Only after that, `version.json` updated to code 8 / 2.2.
 - Widget polish only: title + one button, duplicate claimed/status text removed, responsive height/padding, resize callback refreshes widget.
 
-## v2.3 (versionCode 9) — BUILT, release pending parent browser
+## v2.3 (versionCode 9) — RELEASED 2026-12-23
+Release: https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/tag/v2.3 — downloaded release APK verified: SHA-256 `aefa985bd95a5dbd6e8fad2550d01098d3b055f61aa1ab256f1f96cfd1c300b2` matches local APK, 46,172 bytes, signing cert SHA-256 `3a9c3867ac3bbd6a57586b2686f3b227274b9d22def94e765c9b0f4392ed676b` identical to v2.2, package `com.ibrahim.telenorquizauto` versionCode 9 / 2.3. Only after that, `version.json` updated to code 9 / 2.3.
 - Screenshots checked: local + Drive folder has 6 (Home top/scrolled, Free MBs after claim x2, Play & Win already played, small Home). Missing: Play & Win before playing/Test Your Skills, quiz question, quiz result/Claim, Free MBs claimable-today screen. Labels for those NOT invented.
 - Bug1: Home detected at top (Remaining Usage/Balance + bottom nav, Rewards below fold); max 2 Home taps.
 - Bug2: never tap "Free MBs" title/generic MBs; lowest non-availed DAY row (availed paired by node order) or real claim button.
@@ -48,4 +49,4 @@ Release: https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/tag/v2.2
 - Debug: version/Android/screen/font, stage/detected screen, both proofs/failures, last 100 actions, redacted screen dump text/id/clickable/selected/bounds.
 - Tests: 103 passed incl fake-screen unit tests for bugs1-4. No emulator/fake My Telenor app, no real-phone test — not proof for real app.
 - Build 2.3 code9, 46,172 bytes, SHA-256 aefa985bd95a5dbd6e8fad2550d01098d3b055f61aa1ab256f1f96cfd1c300b2, cert 3a9c3867…92ed676b same key.
-- version.json still 2.2/code8 until Release v2.3 uploaded, re-downloaded, SHA+cert verified.
+- version.json updated to 2.3/code9 only after Release v2.3 APK re-download, SHA+cert verified.
