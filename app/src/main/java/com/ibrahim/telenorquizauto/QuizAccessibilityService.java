@@ -1,15 +1,15 @@
 package com.ibrahim.telenorquizauto;
-import android.accessibilityservice.*;import android.graphics.*;import android.view.accessibility.*;import org.json.*;import java.util.*;
+import android.accessibilityservice.*;import android.content.*;import android.graphics.*;import android.os.*;import android.view.accessibility.*;import org.json.*;import java.util.*;
 public class QuizAccessibilityService extends AccessibilityService{
- private long lastTap=0,nextAllowed=0,runStarted=0; private int answered=0,scrolls=0,freeClaimTried=0; private String lastScreen="";
- // stages: 0 go Free MBs, 1 in Free MBs, 2 go Play&Win/quiz, 3 quiz, 4 finishing
+ private long lastTap=0,nextAllowed=0,runStarted=0; private int answered=0,scrolls=0,freeClaimTried=0,homeBacks=0,relaunches=0; private final Handler handler=new Handler(Looper.getMainLooper()); private String lastScreen="";
+ // stages: -1 home recovery, 0 go Free MBs, 1 in Free MBs, 2 go Play&Win/quiz, 3 quiz, 4 finishing
  public void onServiceConnected(){Store.p(this).edit().putBoolean("a11y",true).apply();Store.log(this,"Accessibility connected");}
  public void onInterrupt(){}
  public void onDestroy(){Store.p(this).edit().putBoolean("a11y",false).apply();super.onDestroy();}
  public void onAccessibilityEvent(AccessibilityEvent e){
   if(!Store.active(this))return;
   long started=Store.p(this).getLong("started",0);
-  if(started!=runStarted){runStarted=started;answered=0;scrolls=0;freeClaimTried=0;lastTap=0;nextAllowed=0;}
+  if(started!=runStarted){runStarted=started;answered=0;scrolls=0;freeClaimTried=0;homeBacks=0;relaunches=0;lastTap=0;nextAllowed=0;}
   if(System.currentTimeMillis()-started>180000){finish("Stopped: 3 minute limit");return;}
   if(e.getPackageName()==null||!Config.TELENOR_PACKAGE.equals(e.getPackageName().toString()))return;
   long now=System.currentTimeMillis(); if(now-lastTap<1400||now<nextAllowed)return;
@@ -20,6 +20,20 @@ public class QuizAccessibilityService extends AccessibilityService{
   if(!screen.equals(lastScreen)){lastScreen=screen;Store.p(this).edit().putString("last_screen",screen.substring(0,Math.min(2000,screen.length()))).apply();}
   if(QuizLogic.isBlocked(screen)){finish("Stopped: login/OTP/captcha. Do it yourself.");return;}
   int stage=Store.stage(this);
+  // v1.3 home recovery: My Telenor may already be open on any screen/settings.
+  // Back safely (max 8) until Home/Rewards Zone, then normal flow. Never taps Buy/Recharge/EasyLoad.
+  if(stage<0){
+   if(QuizLogic.isHomeScreen(screen)){Store.setStage(this,0);scrolls=0;Store.log(this,"Home reached after "+homeBacks+" back(s)");return;}
+   if(QuizLogic.hasBottomNav(screen)&&tapExact(nodes,"home")){mark(1800);Store.log(this,"Tapped Home tab");scheduleRelaunchCheck();return;}
+   if(homeBacks>=8){
+    if(relaunches>=2){finish("Stopped: could not reach My Telenor Home. Send debug report.");return;}
+    relaunches++;homeBacks=0;mark(2500);Store.log(this,"Relaunching My Telenor to reach Home ("+relaunches+")");relaunchTelenor();scheduleRelaunchCheck();return;
+   }
+   homeBacks++;mark(1600);
+   if(performGlobalAction(GLOBAL_ACTION_BACK))Store.log(this,"Back "+homeBacks+"/8 toward Home");
+   else Store.log(this,"Back failed toward Home");
+   scheduleRelaunchCheck();return;
+  }
   // Already played quiz -> go home, stop (never Explore Packages)
   if(QuizLogic.isAlreadyPlayed(screen)){Store.log(this,"Quiz already played today");goHomeStop();return;}
   if(stage<=1){
@@ -64,6 +78,16 @@ public class QuizAccessibilityService extends AccessibilityService{
    return;}}
   if(low.contains("you win")||low.contains("congratulations")){Store.log(this,"You Win screen");goHomeStop();return;}
  }
+ private void relaunchTelenor(){try{Intent i=getPackageManager().getLaunchIntentForPackage(Config.TELENOR_PACKAGE);if(i!=null){i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);startActivity(i);}}catch(Exception e){Store.log(this,"Relaunch failed");}}
+ private void scheduleRelaunchCheck(){handler.postDelayed(()->{
+   if(!Store.active(this)||Store.stage(this)>=0)return;
+   AccessibilityNodeInfo r=getRootInActiveWindow();
+   String pkg=(r==null||r.getPackageName()==null)?"":r.getPackageName().toString();
+   if(!Config.TELENOR_PACKAGE.equals(pkg)){
+    if(relaunches>=2){finish("Stopped: My Telenor closed while going Home. Send debug report.");return;}
+    relaunches++;homeBacks=0;mark(2500);Store.log(this,"My Telenor exited, bringing to front ("+relaunches+")");relaunchTelenor();scheduleRelaunchCheck();
+   }
+ },2200);}
  private boolean answerVisible(List<AccessibilityNodeInfo>nodes,String screen){JSONArray ans=Store.answers(this);if(ans.length()==0)return false;String c=ans.optJSONObject(0)==null?"":ans.optJSONObject(0).optString("correct_text");for(AccessibilityNodeInfo n:nodes)if(QuizLogic.textMatch(text(n),c))return true;return false;}
  private void backToPlay(){Store.setStage(this,2);scrolls=0;mark(1800);if(!performGlobalAction(GLOBAL_ACTION_BACK))Store.log(this,"Back failed");else Store.log(this,"Back to home for Play & Win");}
  private void goHomeStop(){mark(1500);performGlobalAction(GLOBAL_ACTION_BACK);Store.setStage(this,4);finish("Finished. Auto STOP. Check My Telenor result yourself.");}

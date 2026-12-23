@@ -10,6 +10,12 @@ public final class QuizLogic {
  public static boolean isFreeMbsDone(String s){ String a=norm(s); return a.contains("tomorrow s reward will be ready")||a.contains("already availed")||a.contains("already collected"); }
  public static boolean isFreeMbsScreen(String s){ String a=norm(s); return a.contains("free mbs")&&(a.contains("day 1")||a.contains("availed")||a.contains("reward will be")); }
  public static boolean isClaimButton(String s){ String a=norm(s); if(isForbidden(s))return false; return a.equals("claim")||a.equals("collect")||a.equals("avail")||a.equals("claim reward")||a.equals("collect reward")||a.equals("get reward")||a.equals("claim now")||a.equals("collect now"); }
+ public static boolean isHomeScreen(String s){ String a=norm(s);
+  if(a.contains("rewards zone")&&(a.contains("free mbs")||a.contains("play win")||a.contains("remaining usage")||a.contains("digital services")))return true;
+  if(a.contains("remaining usage")&&a.contains("balance")&&a.contains("rewards zone"))return true;
+  return false; }
+ public static boolean hasBottomNav(String s){ String a=norm(s); return a.contains("packages")&&a.contains("self service")&&a.contains("infotainment"); }
+ public static boolean needsHomeRecovery(String s){ return !isHomeScreen(s); }
  public static boolean isNav(String s){ String a=norm(s); return a.equals("play win")||a.equals("play and win")||a.contains("test your skills")||a.equals("free mbs")||a.equals("free mb")||a.contains("daily quiz")||a.equals("quiz"); }
  public static boolean isNext(String s){ String a=norm(s); if(isForbidden(s))return false; return a.equals("next")||a.equals("submit")||a.equals("claim")||a.equals("claim reward")||a.equals("done")||a.equals("continue")||a.equals("play")||a.equals("start quiz"); }
  public static List<String> parseManual(String raw){ List<String>o=new ArrayList<>(); if(raw==null)return o; for(String l:raw.split("\n")){ String s=l.trim().replaceFirst("(?i)^Q\\d+\\s*[:.-]?\\s*(Answer\\s*:\\s*)?","").trim(); if(!s.isEmpty())o.add(s);} return o; }

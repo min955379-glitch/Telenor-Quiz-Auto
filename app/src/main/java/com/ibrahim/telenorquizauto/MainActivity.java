@@ -21,7 +21,7 @@ public class MainActivity extends Activity{
   Button start=btn("▶  START",acc,0xFF1B1F23);lp=new LinearLayout.LayoutParams(-1,170);lp.topMargin=36;root.addView(start,lp);
   Button stop=btn("■  STOP",dark?0xFF5B6470:0xFF8A8F94,0xFFFFFFFF);lp=new LinearLayout.LayoutParams(-1,150);lp.topMargin=24;root.addView(stop,lp);
   start.setOnClickListener(v->startQuiz()); stop.setOnClickListener(v->{Store.setActive(this,false);Store.log(this,"Stopped by you");refresh();toast("Stopped");});
-  TextView guide=tv("SETTINGS GUIDE\n\n1) Tap Accessibility Settings below.\n2) Installed apps → Telenor Quiz Auto → Turn ON → Allow.\n3) Come back. Tap START.\n4) App loads today answers, opens My Telenor home → Rewards Zone → Free MBs (collect if available, never Buy/Recharge) → back → Play & Win → quiz, clicks correct answers + Next, Claim, back home, auto STOP.\n\nDIRECT MODE: START directly opens My Telenor. Accessibility does the clicks. No root, no password, no OTP, no captcha bypass. If login/OTP/payment screen comes, app stops — do that yourself.\n\nIf answers do not load, paste 5 answers below (one per line), then START.",15,text,false);
+  TextView guide=tv("SETTINGS GUIDE\n\n1) Tap Accessibility Settings below.\n2) Installed apps → Telenor Quiz Auto → Turn ON → Allow.\n3) Come back. Tap START.\n4) App loads today answers, brings My Telenor to front, backs safely to Home/Rewards Zone if any other screen was open, then Rewards Zone → Free MBs (collect if available, never Buy/Recharge) → back → Play & Win → quiz, clicks correct answers + Next, Claim, back home, auto STOP.\n\nDIRECT MODE: START directly opens My Telenor. Accessibility does the clicks. No root, no password, no OTP, no captcha bypass. If login/OTP/payment screen comes, app stops — do that yourself.\n\nIf answers do not load, paste 5 answers below (one per line), then START.",15,text,false);
   guide.setPadding(36,32,36,32);guide.setBackground(bg(card,36));lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=36;root.addView(guide,lp);
   Button a11y=btn("Accessibility Settings",card,text);lp=new LinearLayout.LayoutParams(-1,140);lp.topMargin=24;root.addView(a11y,lp);
   a11y.setOnClickListener(v->{try{startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));}catch(Exception e){toast("Open Settings → Accessibility yourself");}});
@@ -32,10 +32,10 @@ public class MainActivity extends Activity{
   Button copy=btn("Copy debug report",card,text);lp=new LinearLayout.LayoutParams(-1,130);lp.topMargin=24;root.addView(copy,lp);
   copy.setOnClickListener(v->{ClipboardManager cm=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);cm.setPrimaryClip(ClipData.newPlainText("debug",debug()));toast("Debug report copied");});
   logView=tv("",13,mut,false);lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=32;root.addView(logView,lp);
-  root.addView(tv("Version 1.2 • Accessibility reads only My Telenor quiz screen. No data collected.",12,mut,false));
+  root.addView(tv("Version 1.3 • Accessibility reads only My Telenor quiz screen. No data collected.",12,mut,false));
   setContentView(sv);refresh();
  }
- String debug(){return "Telenor Quiz Auto 1.2\nActive: "+Store.active(this)+"\nAccessibility: "+Store.p(this).getBoolean("a11y",false)+"\nAnswers date: "+Store.p(this).getString("answers_date","-")+" count "+Store.answers(this).length()+"\nLog:\n"+Store.p(this).getString("log","")+"\nLast screen:\n"+Store.p(this).getString("last_screen","");}
+ String debug(){return "Telenor Quiz Auto 1.3\nActive: "+Store.active(this)+"\nAccessibility: "+Store.p(this).getBoolean("a11y",false)+"\nAnswers date: "+Store.p(this).getString("answers_date","-")+" count "+Store.answers(this).length()+"\nLog:\n"+Store.p(this).getString("log","")+"\nLast screen:\n"+Store.p(this).getString("last_screen","");}
  void refresh(){if(status==null)return;status.setText((Store.active(this)?"● RUNNING":"○ STOPPED")+"\nAccessibility: "+(Store.p(this).getBoolean("a11y",false)?"ON":"OFF — turn ON in guide")+"\nToday answers: "+Store.answers(this).length()+" ("+Store.p(this).getString("answers_date","not loaded")+")");logView.setText(Store.p(this).getString("log",""));}
  void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
  void startQuiz(){
@@ -50,11 +50,11 @@ public class MainActivity extends Activity{
     Store.setActive(this,true);refresh();
     Intent i=getPackageManager().getLaunchIntentForPackage(Config.TELENOR_PACKAGE);
     if(i==null){Store.setActive(this,false);toast("My Telenor app not found. Install it first.");Store.log(this,"My Telenor not installed");refresh();return;}
-    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);toast("Started. Do not touch screen.");});
+    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);startActivity(i);toast("Started. Do not touch screen.");});
   }).start();
  }
  JSONArray fetchAnswers()throws Exception{
-  try{return fetchFrom(Config.ANSWERS_URL);}catch(Exception e){return fetchFrom(Config.ANSWERS_FALLBACK_URL);}
+  return fetchFrom(Config.ANSWERS_URL);
  }
  JSONArray fetchFrom(String base)throws Exception{
   HttpURLConnection c=(HttpURLConnection)new URL(base+"?t="+System.currentTimeMillis()).openConnection();c.setConnectTimeout(12000);c.setReadTimeout(12000);c.setRequestProperty("Cache-Control","no-cache");
