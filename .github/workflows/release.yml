@@ -1,8 +1,9 @@
 name: Signed Release
+# Release only on a version tag or manual dispatch. A push that only changes
+# the update-metadata file must NOT trigger a release.
+# Version comes from Config.java (single source of truth).
 on:
   push:
-    branches: [main]
-    paths: ["version.json"]
     tags: ["v*"]
   workflow_dispatch:
 permissions:
@@ -17,8 +18,10 @@ jobs:
         id: meta
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
-          VERSION_CODE=$(python3 -c "import json;print(json.load(open('version.json'))['versionCode'])")
-          VERSION_NAME=$(python3 -c "import json;print(json.load(open('version.json'))['versionName'])")
+          CONFIG=app/src/main/java/com/ibrahim/telenorquizauto/Config.java
+          VERSION_CODE=$(sed -n 's/.*VERSION_CODE[[:space:]]*=[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$CONFIG" | head -1)
+          VERSION_NAME=$(sed -n 's/.*VERSION_NAME[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$CONFIG" | head -1)
+          test -n "$VERSION_CODE" && test -n "$VERSION_NAME"
           TAG="v${VERSION_NAME}"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
@@ -49,7 +52,7 @@ jobs:
         if: steps.meta.outputs.exists == 'false'
         run: |
           chmod +x build-manual.sh run-tests.sh
-          ./run-tests.sh || true
+          ./run-tests.sh
           JAVA_HOME="$JAVA_HOME" ANDROID_SDK_ROOT="$ANDROID_HOME" ./build-manual.sh
       - name: Package latest.json and checksum
         if: steps.meta.outputs.exists == 'false'
