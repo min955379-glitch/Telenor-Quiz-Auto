@@ -9,6 +9,7 @@ Never commit screenshots of My Telenor here. They show a phone number and this r
 ## Done
 - Read all code, the workflow, the scripts, the Private-DNS-Toggle repo (design, widget, updater) and DailyMB (read only).
 - Looked at 11 My Telenor screenshots (large phone 1080x2200, small phone with 3-button navigation).
+- Saved 6 screenshots to the Drive folder. Upload limit hit: still to upload `small-2` (home with ad), `small-3` (Free MBs), `small-4` (Play & Win).
 - Wrote `ci/inapp_update_test.py`: taps the app's real "Check for update" button on an emulator. NOT RUN YET.
 - Wrote `ci/app-ci.yml.txt`: the one workflow file the owner must add on `main` as `.github/workflows/app-ci.yml`.
 
