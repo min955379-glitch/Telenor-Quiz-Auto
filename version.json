@@ -1,7 +1,7 @@
 {
-  "versionCode": 7,
-  "versionName": "2.1",
-  "apkUrl": "https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/download/v2.1/TelenorQuizAuto.apk",
-  "sha256": "3232c01753af647247b95994a14c084bbc93c8a6faf2f9d883575ab8692bd518",
-  "changelog": "UI clean-up: Claim MBs button, Accessibility only, clean widget"
+  "versionCode": 8,
+  "versionName": "2.2",
+  "apkUrl": "https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/download/v2.2/TelenorQuizAuto.apk",
+  "sha256": "24ec71bbc79ff95f636c8ca16abfb1d7e771894e4622aa4bf030400fa16b027c",
+  "changelog": "Widget polish: one fully visible button, no duplicate claimed text"
 }

@@ -34,6 +34,6 @@ Release: https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/tag/v2.1
 - Tests 87 passed.
 - Not tested: real phone UI/widget/update tap from 2.0.
 
-## v2.2 (versionCode 8) — BUILDING 2026-12-23
+## v2.2 (versionCode 8) — RELEASED 2026-12-23
+Release: https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/tag/v2.2 — downloaded release APK verified: SHA-256 `24ec71bbc79ff95f636c8ca16abfb1d7e771894e4622aa4bf030400fa16b027c` matches local APK, 42,076 bytes, signing cert SHA-256 `3a9c3867ac3bbd6a57586b2686f3b227274b9d22def94e765c9b0f4392ed676b` identical to v2.1, package `com.ibrahim.telenorquizauto` versionCode 8 / 2.2. Only after that, `version.json` updated to code 8 / 2.2.
 - Widget polish only: title + one button, duplicate claimed/status text removed, responsive height/padding, resize callback refreshes widget.
-- Release order required: build/test, upload release, re-download verify SHA/signature, only then update version.json.
