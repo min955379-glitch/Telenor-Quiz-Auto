@@ -8,6 +8,8 @@ final class Store{
  static JSONArray answers(Context c){try{return new JSONArray(p(c).getString("answers","[]"));}catch(Exception e){return new JSONArray();}}
  static boolean active(Context c){return p(c).getBoolean("active",false);}
  static void setActive(Context c,boolean v){SharedPreferences.Editor e=p(c).edit().putBoolean("active",v);if(v){e.putLong("started",System.currentTimeMillis()).putInt("stage",-1);}e.apply();}
+ static void markClaimed(Context c,String k){p(c).edit().putString(k,today()).apply();}
+ static boolean claimedToday(Context c,String k){return today().equals(p(c).getString(k,"")) ;}
  static int stage(Context c){return p(c).getInt("stage",0);}
  static void setStage(Context c,int v){p(c).edit().putInt("stage",v).apply();}
 }

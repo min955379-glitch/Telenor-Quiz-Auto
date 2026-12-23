@@ -32,11 +32,11 @@ public class MainActivity extends Activity{
   Button copy=btn("Copy debug report",card,text);lp=new LinearLayout.LayoutParams(-1,130);lp.topMargin=24;root.addView(copy,lp);
   copy.setOnClickListener(v->{ClipboardManager cm=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);cm.setPrimaryClip(ClipData.newPlainText("debug",debug()));toast("Debug report copied");});
   logView=tv("",13,mut,false);lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=32;root.addView(logView,lp);
-  root.addView(tv("Version 1.3 • Accessibility reads only My Telenor quiz screen. No data collected.",12,mut,false));
+  root.addView(tv("Version 1.4 • Accessibility reads only My Telenor quiz screen. No data collected.",12,mut,false));
   setContentView(sv);refresh();
  }
  String debug(){return "Telenor Quiz Auto 1.3\nActive: "+Store.active(this)+"\nAccessibility: "+Store.p(this).getBoolean("a11y",false)+"\nAnswers date: "+Store.p(this).getString("answers_date","-")+" count "+Store.answers(this).length()+"\nLog:\n"+Store.p(this).getString("log","")+"\nLast screen:\n"+Store.p(this).getString("last_screen","");}
- void refresh(){if(status==null)return;status.setText((Store.active(this)?"● RUNNING":"○ STOPPED")+"\nAccessibility: "+(Store.p(this).getBoolean("a11y",false)?"ON":"OFF — turn ON in guide")+"\nToday answers: "+Store.answers(this).length()+" ("+Store.p(this).getString("answers_date","not loaded")+")");logView.setText(Store.p(this).getString("log",""));}
+ void refresh(){if(status==null)return;status.setText((Store.active(this)?"● RUNNING":"○ STOPPED")+"\nAccessibility: "+(Store.p(this).getBoolean("a11y",false)?"ON":"OFF — turn ON in guide")+"\nClaimed today: "+(Store.claimedToday(this,"quiz_claimed_date")?"Yes — Already claimed":Store.claimedToday(this,"free_mbs_claimed_date")?"Free MBs claimed":"Not yet")+"\nToday answers: "+Store.answers(this).length()+" ("+Store.p(this).getString("answers_date","not loaded")+")");logView.setText(Store.p(this).getString("log",""));}
  void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
  void startQuiz(){
   Store.p(this).edit().putString("manual",manual.getText().toString()).apply();

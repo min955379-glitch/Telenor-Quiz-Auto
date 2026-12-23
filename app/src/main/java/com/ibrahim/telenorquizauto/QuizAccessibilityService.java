@@ -1,5 +1,5 @@
 package com.ibrahim.telenorquizauto;
-import android.accessibilityservice.*;import android.content.*;import android.graphics.*;import android.os.*;import android.view.accessibility.*;import org.json.*;import java.util.*;
+import android.accessibilityservice.*;import android.content.*;import android.graphics.*;import android.os.*;import android.view.accessibility.*;import android.widget.Toast;import org.json.*;import java.util.*;
 public class QuizAccessibilityService extends AccessibilityService{
  private long lastTap=0,nextAllowed=0,runStarted=0; private int answered=0,scrolls=0,freeClaimTried=0,homeBacks=0,relaunches=0; private final Handler handler=new Handler(Looper.getMainLooper()); private String lastScreen="";
  // stages: -1 home recovery, 0 go Free MBs, 1 in Free MBs, 2 go Play&Win/quiz, 3 quiz, 4 finishing
@@ -35,13 +35,13 @@ public class QuizAccessibilityService extends AccessibilityService{
    scheduleRelaunchCheck();return;
   }
   // Already played quiz -> go home, stop (never Explore Packages)
-  if(QuizLogic.isAlreadyPlayed(screen)){Store.log(this,"Quiz already played today");goHomeStop();return;}
+  if(QuizLogic.isAlreadyPlayed(screen)){Store.markClaimed(this,"quiz_claimed_date");Store.log(this,"Already claimed");toast("Already claimed");goMobileHomeStop();return;}
   if(stage<=1){
    if(QuizLogic.isFreeMbsScreen(screen)){
     Store.setStage(this,1);
-    if(QuizLogic.isFreeMbsDone(screen)){Store.log(this,"Free MBs already availed today");backToPlay();return;}
+    if(QuizLogic.isFreeMbsDone(screen)){Store.markClaimed(this,"free_mbs_claimed_date");Store.log(this,"Free MBs already claimed");toast("Free MBs already claimed");backToPlay();return;}
     // Claim/Collect button first
-    for(AccessibilityNodeInfo n:nodes){String t=text(n); if(QuizLogic.isClaimButton(t)&&tap(n)){mark(3000);Store.log(this,"Free MBs: clicked "+t);freeClaimTried++;return;}}
+    for(AccessibilityNodeInfo n:nodes){String t=text(n); if(QuizLogic.isClaimButton(t)&&tap(n)){mark(3000);Store.log(this,"Free MBs: clicked "+t);freeClaimTried++;Store.markClaimed(this,"free_mbs_claimed_date");return;}}
     // Gift/day row: first un-availed MBs row, only once, never Buy
     if(freeClaimTried==0){
      for(AccessibilityNodeInfo n:nodes){String t=text(n),a=QuizLogic.norm(t);
@@ -74,9 +74,9 @@ public class QuizAccessibilityService extends AccessibilityService{
    }
   }
   for(AccessibilityNodeInfo n:nodes){String t=text(n); if(QuizLogic.isNext(t)&&tap(n)){mark(2000);Store.log(this,"Clicked: "+t);
-   if(answered>=Math.min(5,ans.length())&&(QuizLogic.norm(t).contains("claim")||QuizLogic.norm(t).equals("done"))){Store.log(this,"Quiz finished");goHomeStop();}
+   if(answered>=Math.min(5,ans.length())&&(QuizLogic.norm(t).contains("claim")||QuizLogic.norm(t).equals("done"))){Store.markClaimed(this,"quiz_claimed_date");Store.log(this,"Quiz finished");goHomeStop();}
    return;}}
-  if(low.contains("you win")||low.contains("congratulations")){Store.log(this,"You Win screen");goHomeStop();return;}
+  if(low.contains("you win")||low.contains("congratulations")){Store.markClaimed(this,"quiz_claimed_date");Store.log(this,"You Win screen");goHomeStop();return;}
  }
  private void relaunchTelenor(){try{Intent i=getPackageManager().getLaunchIntentForPackage(Config.TELENOR_PACKAGE);if(i!=null){i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);startActivity(i);}}catch(Exception e){Store.log(this,"Relaunch failed");}}
  private void scheduleRelaunchCheck(){handler.postDelayed(()->{
@@ -91,6 +91,8 @@ public class QuizAccessibilityService extends AccessibilityService{
  private boolean answerVisible(List<AccessibilityNodeInfo>nodes,String screen){JSONArray ans=Store.answers(this);if(ans.length()==0)return false;String c=ans.optJSONObject(0)==null?"":ans.optJSONObject(0).optString("correct_text");for(AccessibilityNodeInfo n:nodes)if(QuizLogic.textMatch(text(n),c))return true;return false;}
  private void backToPlay(){Store.setStage(this,2);scrolls=0;mark(1800);if(!performGlobalAction(GLOBAL_ACTION_BACK))Store.log(this,"Back failed");else Store.log(this,"Back to home for Play & Win");}
  private void goHomeStop(){mark(1500);performGlobalAction(GLOBAL_ACTION_BACK);Store.setStage(this,4);finish("Finished. Auto STOP. Check My Telenor result yourself.");}
+ private void toast(String s){handler.post(()->Toast.makeText(this,s,Toast.LENGTH_SHORT).show());}
+ private void goMobileHomeStop(){mark(1500);performGlobalAction(GLOBAL_ACTION_HOME);Store.setStage(this,4);finish("Already claimed. Back to mobile home. Auto STOP.");}
  private void finish(String s){Store.setActive(this,false);Store.log(this,s);}
  private void mark(long wait){lastTap=System.currentTimeMillis();nextAllowed=lastTap+wait;}
  private boolean tapExact(List<AccessibilityNodeInfo>nodes,String target){for(AccessibilityNodeInfo n:nodes){String t=text(n);if(!QuizLogic.isForbidden(t)&&QuizLogic.norm(t).equals(target)&&tap(n))return true;}return false;}
