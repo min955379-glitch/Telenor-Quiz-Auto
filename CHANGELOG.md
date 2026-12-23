@@ -1,4 +1,8 @@
 # Changelog
+## 2.2 (versionCode 8) — Widget polish
+- Widget shows title and one fully visible Claim button only; duplicate status text removed.
+- Widget minimum/resize height and button padding fixed so the button is not clipped on small or large widgets.
+- Automation and update logic unchanged.
 ## 2.1 (versionCode 7) — UI clean-up
 - Direct/Shizuku mode removed completely (UI, code, permission); old mode choice migrated to Accessibility automatically.
 - Clean main screen: one Claim MBs → Claiming… → Claimed ✓ button (proof only, disabled until next day, tap while claiming cancels, failure = one short reason + retry). Status lines, visible log and Copy debug button removed; long-press version copies debug report. Manual answers + Check for update in closed More section.

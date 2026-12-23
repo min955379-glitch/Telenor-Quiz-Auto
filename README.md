@@ -20,7 +20,7 @@ Long-press home screen → Widgets → Telenor Quiz Auto. One button, same state
 Daily update: after verifying Telenor answers each morning, update `answers.json` date + answers **with `question_text` for each** (preferred, enables similarity matching) and push to `main`. App loads on Claim — no APK update needed. Script (order-only fallback, empty `question_text`): `./update-answers.sh YYYY-MM-DD "A1" ... "A10"` then push.
 
 ## Version / build / release
-- Single source of truth: `Config.java` (`VERSION_CODE=7`, `VERSION_NAME="2.1"`). `build-manual.sh` and the release workflow read the version from Config only.
+- Single source of truth: `Config.java` (`VERSION_CODE=8`, `VERSION_NAME="2.2"`). `build-manual.sh` and the release workflow read the version from Config only.
 - Build: `./build-manual.sh`. Tests: `./run-tests.sh` (must pass; workflow does not ignore failures).
 - `build-manual.sh` **fails if `build-manual.keystore` is missing** — it never creates a new key (a new key would break update-over-old installs). Signing cert SHA-256 must stay `3a9c3867ac3bbd6a57586b2686f3b227274b9d22def94e765c9b0f4392ed676b`.
 - Release workflow runs only on a `v*` tag or manual dispatch (pushing the update-metadata file alone does not release). App update check uses `version.json` + GitHub Release APK; app downloads, SHA-256 verifies, user presses Install.

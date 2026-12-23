@@ -33,3 +33,7 @@ Release: https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/tag/v2.1
 - UI polish per spec; automation logic preserved. Direct/Shizuku removed, migration clears old mode pref.
 - Tests 87 passed.
 - Not tested: real phone UI/widget/update tap from 2.0.
+
+## v2.2 (versionCode 8) — BUILDING 2026-12-23
+- Widget polish only: title + one button, duplicate claimed/status text removed, responsive height/padding, resize callback refreshes widget.
+- Release order required: build/test, upload release, re-download verify SHA/signature, only then update version.json.
