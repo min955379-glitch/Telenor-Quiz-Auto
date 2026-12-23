@@ -1,4 +1,11 @@
 # Changelog
+## 2.1 (versionCode 7) — UI clean-up
+- Direct/Shizuku mode removed completely (UI, code, permission); old mode choice migrated to Accessibility automatically.
+- Clean main screen: one Claim MBs → Claiming… → Claimed ✓ button (proof only, disabled until next day, tap while claiming cancels, failure = one short reason + retry). Status lines, visible log and Copy debug button removed; long-press version copies debug report. Manual answers + Check for update in closed More section.
+- Setup card + Accessibility button only while Accessibility is OFF.
+- Widget: one button, same states, starts directly via Accessibility service without opening the app; OFF opens setup; existing widgets keep working.
+- Vector sun/moon theme icon, premium rounded-card design, press effect, success vibration.
+- Automation logic unchanged.
 ## 2.0 (versionCode 6) — built locally, not yet released
 - Scroll checked after every scroll (stuck detection); content tiles tapped only when fully visible above the bottom navigation bar, otherwise scrolled into view first.
 - Back verified by screen change; escalation: Back → on-screen back arrow → Home tab → reopen My Telenor → honest stop.

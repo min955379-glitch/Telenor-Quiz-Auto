@@ -78,9 +78,18 @@ public final class QuizLogic {
    if(cc.equals(className)||cc.equals("."+className.substring(className.lastIndexOf('.')+1))
       ||cc.equals(className.substring(className.lastIndexOf('.')+1)))return true; }
   return false; }
- // 0 = Shizuku not installed, 1 = installed but permission not granted,
- // 2 = permission granted (this build still cannot inject taps: no Shizuku
- // API library / UserService binder, so caller must prompt, never run).
- public static int shizukuState(boolean installed,boolean permissionGranted){
-  if(!installed)return 0; return permissionGranted?2:1; }
+ // One-button UI state, shared by app and widget.
+ public static String claimLabel(boolean running,boolean claimed){
+  if(claimed)return "Claimed ✓";
+  return running?"Claiming…":"Claim MBs"; }
+ public static boolean claimEnabled(boolean claimed){ return !claimed; }
+ // One short failure line for the main screen / widget.
+ public static String shortFailure(String s){
+  if(s==null||s.trim().isEmpty())return "Something went wrong. Tap to retry.";
+  String v=s.replaceAll("\\s+"," ").trim();
+  v=v.replaceFirst("(?i)^Stopped:\\s*","");
+  v=v.replaceAll("(?i)\\s*Send debug report\\.?","");
+  v=v.replaceAll("(?i)\\s*Check My Telenor yourself\\.?","");
+  if(v.length()>92)v=v.substring(0,89).trim()+"…";
+  return v; }
 }

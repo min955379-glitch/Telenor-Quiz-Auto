@@ -1,6 +1,31 @@
 package com.ibrahim.telenorquizauto;
 import android.accessibilityservice.*;import android.content.*;import android.graphics.*;import android.os.*;import android.view.accessibility.*;import android.widget.Toast;import org.json.*;import java.util.*;
 public class QuizAccessibilityService extends AccessibilityService{
+ static QuizAccessibilityService instance;
+ // Widget/app start without opening Telenor Quiz Auto: the running
+ // Accessibility service loads answers and launches My Telenor itself.
+ boolean beginClaim(){
+  Store.migrate(this);
+  if(Store.doneToday(this)||Store.running(this))return false;
+  if(!A11yCheck.reallyOn(this)){Store.setFailure(this,"Accessibility is OFF. Turn it ON first.");return false;}
+  final int gen=Store.nextGeneration(this);
+  Store.setLoading(this,true);
+  new Thread(()->{
+   try{
+    String msg=AnswersLoader.load(this);Store.log(this,msg);
+    if(gen!=Store.generation(this))return; // cancelled while loading
+    if(!A11yCheck.reallyOn(this)){Store.setFailure(this,"Accessibility turned OFF.");return;}
+    Intent i=getPackageManager().getLaunchIntentForPackage(Config.TELENOR_PACKAGE);
+    if(i==null){Store.setFailure(this,"My Telenor app not found.");Store.log(this,"My Telenor not installed");return;}
+    Store.setActive(this,true);startLoop();
+    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+    startActivity(i);toast("Claiming… Do not touch screen.");
+   }catch(Exception e){
+    if(gen==Store.generation(this)){Store.log(this,String.valueOf(e.getMessage()));Store.setFailure(this,String.valueOf(e.getMessage()));}
+   }
+  }).start();
+  return true;
+ }
  private long lastTap=0,nextAllowed=0,runStarted=0,stageSince=0,lastProgressAt=0,wrongPkgSince=0,unsureSince=0,backSentAt=0;
  private int answered=0,scrolls=0,stuckScrolls=0,freeClaimTried=0,homeBacks=0,relaunches=0,noProgressRetries=0,quizClaimTried=0,lastStage=99;
  private final Set<Integer> usedAnswers=new HashSet<>();
@@ -18,9 +43,11 @@ public class QuizAccessibilityService extends AccessibilityService{
    else loopRunning=false;
  }};
  // stages: -1 home recovery, 0 go Free MBs, 1 in Free MBs, 2 go Play&Win/quiz, 3 quiz, 4 finishing
- public void onServiceConnected(){Store.p(this).edit().putBoolean("a11y",true).apply();Store.log(this,"Accessibility connected");if(Store.active(this))startLoop();}
+ public void onServiceConnected(){instance=this;Store.migrate(this);Store.p(this).edit().putBoolean("a11y",true).apply();Store.log(this,"Accessibility connected");Store.updateWidget(this);if(Store.active(this))startLoop();}
  public void onInterrupt(){}
- public void onDestroy(){Store.p(this).edit().putBoolean("a11y",false).apply();handler.removeCallbacks(loop);loopRunning=false;super.onDestroy();}
+ public void onDestroy(){if(instance==this)instance=null;Store.p(this).edit().putBoolean("a11y",false).apply();handler.removeCallbacks(loop);loopRunning=false;
+  if(Store.active(this))Store.setFailure(this,"Accessibility turned OFF.");
+  Store.updateWidget(this);super.onDestroy();}
  public void onAccessibilityEvent(AccessibilityEvent e){
   if(!Store.active(this))return;
   startLoop();
@@ -255,8 +282,13 @@ public class QuizAccessibilityService extends AccessibilityService{
    for(AccessibilityNodeInfo n:nodes)if(QuizLogic.textMatch(text(n),c))return true;}
   return false;}
  private void toast(String s){handler.post(()->Toast.makeText(this,s,Toast.LENGTH_SHORT).show());}
- private void goMobileHomeStop(){mark(1200);performGlobalAction(GLOBAL_ACTION_HOME);Store.setStage(this,4);finish("Done. Back to mobile home. Auto STOP.");}
- private void finish(String s){Store.setActive(this,false);Store.log(this,s);toast(s);}
+ private void goMobileHomeStop(){mark(1200);performGlobalAction(GLOBAL_ACTION_HOME);Store.setStage(this,4);finish("Done. Back to mobile home.");}
+ private void finish(String s){
+  // Claimed ✓ only on proof (doneToday). Every other finish is a
+  // retryable failure with one short reason shown in app + widget.
+  if(Store.doneToday(this))Store.setActive(this,false);
+  else Store.setFailure(this,s);
+  Store.log(this,s);toast(Store.doneToday(this)?"Claimed ✓":QuizLogic.shortFailure(s));}
  private void mark(long wait){lastTap=System.currentTimeMillis();nextAllowed=lastTap+wait;lastProgressAt=lastTap;}
  private AccessibilityNodeInfo findExact(List<AccessibilityNodeInfo> nodes,String target){
   for(AccessibilityNodeInfo n:nodes){String t=text(n);if(!QuizLogic.isForbidden(t)&&QuizLogic.norm(t).equals(target))return n;}return null;}

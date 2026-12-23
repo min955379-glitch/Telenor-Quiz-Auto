@@ -1,172 +1,184 @@
 package com.ibrahim.telenorquizauto;
-import android.app.*;import android.content.*;import android.graphics.*;import android.graphics.drawable.*;import android.net.Uri;import android.os.*;import android.provider.Settings;import android.util.TypedValue;import android.view.*;import android.widget.*;import org.json.*;import java.io.*;import java.net.*;import java.security.MessageDigest;import java.util.*;
+import android.app.*;import android.content.*;import android.graphics.*;import android.graphics.drawable.*;import android.net.Uri;import android.os.*;import android.provider.Settings;import android.util.TypedValue;import android.view.*;import android.widget.*;import org.json.*;import java.io.*;import java.net.*;import java.security.MessageDigest;
+// v2.1 clean main screen: one Claim button, small claim/answers info,
+// setup card only while Accessibility is OFF, everything else in "More".
+// Automation logic lives in QuizAccessibilityService and is unchanged.
 public class MainActivity extends Activity{
- boolean dark; TextView status,logView; EditText manual; Button modeAcc,modeShizuku;
- protected void onCreate(Bundle b){super.onCreate(b);dark=Store.p(this).getBoolean("dark",true);build();maybeAutostart(getIntent());}
- protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);maybeAutostart(i);}
- protected void onResume(){super.onResume();refresh();}
- void maybeAutostart(Intent i){
-  if(i!=null&&i.getBooleanExtra("autostart",false)){i.removeExtra("autostart");startQuiz();}
+ boolean dark,moreOpen=false,answersLoading=false;
+ TextView claimInfo,answersInfo,failLine,moreChevron;
+ Button claimBtn;
+ LinearLayout setupCard,moreBody;
+ EditText manual;
+ final Handler poll=new Handler(Looper.getMainLooper());
+ final Runnable tick=new Runnable(){public void run(){refresh();poll.postDelayed(this,1000);}};
+ protected void onCreate(Bundle b){
+  super.onCreate(b);Store.migrate(this);
+  dark=Store.p(this).getBoolean("dark",true);build();
  }
- // All sizes in dp (responsive), never raw px.
+ protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);refresh();}
+ protected void onResume(){super.onResume();refresh();loadAnswersInfo();poll.removeCallbacks(tick);poll.postDelayed(tick,1000);}
+ protected void onPause(){
+  super.onPause();poll.removeCallbacks(tick);
+  if(manual!=null)Store.p(this).edit().putString("manual",manual.getText().toString()).apply();
+ }
  int dp(float v){return (int)TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP,v,getResources().getDisplayMetrics());}
  GradientDrawable bg(int c,float rDp){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(rDp));return d;}
- TextView tv(String s,int sizeSp,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(sizeSp);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT_BOLD);return t;}
- Button btn(String s,int bgc,int tc){Button x=new Button(this);x.setText(s);x.setTextSize(16);x.setTextColor(tc);x.setBackground(bg(bgc,14));x.setMinHeight(dp(52));x.setPadding(dp(12),dp(8),dp(12),dp(8));return x;}
- LinearLayout.LayoutParams lp(int w,int h,int topDp){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(w,h);p.topMargin=dp(topDp);return p;}
+ GradientDrawable cardBg(int c,int stroke){GradientDrawable d=bg(c,24);d.setStroke(dp(1),stroke);return d;}
+ TextView tv(String s,int sizeSp,int color,boolean bold){
+  TextView t=new TextView(this);t.setText(s);t.setTextSize(sizeSp);t.setTextColor(color);
+  t.setLineSpacing(dp(3),1f);if(bold)t.setTypeface(Typeface.DEFAULT_BOLD);return t;}
+ Button btn(String s,int bgc,int tc){
+  Button x=new Button(this);x.setText(s);x.setTextSize(16);x.setTextColor(tc);
+  x.setAllCaps(false);x.setTypeface(Typeface.DEFAULT_BOLD);
+  x.setBackground(bg(bgc,20));x.setPadding(dp(16),dp(10),dp(16),dp(10));
+  pressEffect(x);return x;}
+ void pressEffect(View v){
+  v.setOnTouchListener((view,event)->{
+   if(event.getAction()==MotionEvent.ACTION_DOWN)view.animate().scaleX(0.98f).scaleY(0.98f).setDuration(90).start();
+   else if(event.getAction()==MotionEvent.ACTION_UP||event.getAction()==MotionEvent.ACTION_CANCEL)
+    view.animate().scaleX(1f).scaleY(1f).setDuration(140).start();
+   return false;});}
+ LinearLayout.LayoutParams lp(int w,int h,int topDp){
+  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(w,h);p.topMargin=dp(topDp);return p;}
  void build(){
-  // Private DNS style: navy / gold / cream, light + dark. No green.
-  int bgc=dark?0xFF0E1626:0xFFF7F2E7, card=dark?0xFF182238:0xFFFFFFFF,
-      text=dark?0xFFF7F2E7:0xFF16233C, mut=dark?0xFFB9B2A2:0xFF5F6B7E, acc=0xFFD9972B;
+  int bgc=dark?0xFF0E1626:0xFFF7F2E7,card=dark?0xFF182238:0xFFFFFFFF,
+      stroke=dark?0xFF27334F:0xFFE8DFC9,
+      text=dark?0xFFF7F2E7:0xFF16233C,mut=dark?0xFFB9B2A2:0xFF5F6B7E,acc=0xFFD9972B;
   ScrollView sv=new ScrollView(this);sv.setBackgroundColor(bgc);sv.setFillViewport(true);
   LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
-  root.setPadding(dp(20),dp(24),dp(20),dp(24));sv.addView(root);
+  root.setPadding(dp(22),dp(28),dp(22),dp(28));sv.addView(root);
+  // Title + icon-only theme button (vector sun/moon, no text).
   LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
-  top.addView(tv("Telenor Quiz Auto",26,text,true),new LinearLayout.LayoutParams(0,-2,1));
-  Button theme=btn(dark?"☀ Light":"☾ Dark",card,text);
+  LinearLayout titles=new LinearLayout(this);titles.setOrientation(LinearLayout.VERTICAL);
+  titles.addView(tv("Telenor Quiz Auto",27,text,true));
+  titles.addView(tv("Daily free MBs, one tap.",14,mut,false));
+  top.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
+  ImageButton theme=new ImageButton(this);
+  theme.setImageResource(dark?R.drawable.ic_sun:R.drawable.ic_moon);
+  theme.setContentDescription(dark?"Switch to light theme":"Switch to dark theme");
+  theme.setBackground(bg(card,16));theme.setPadding(dp(12),dp(12),dp(12),dp(12));
+  pressEffect(theme);
   theme.setOnClickListener(v->{dark=!dark;Store.p(this).edit().putBoolean("dark",dark).apply();build();});
-  top.addView(theme,new LinearLayout.LayoutParams(dp(96),dp(48)));root.addView(top);
-  root.addView(tv("Daily free MB quiz. Simple Start / Stop. Version "+Config.VERSION_NAME,14,mut,false));
-  status=tv("",15,text,false);status.setPadding(dp(16),dp(14),dp(16),dp(14));status.setBackground(bg(card,14));
-  root.addView(status,lp(-1,-2,16));
-  // Mode selector: Accessibility (works) + Direct / Shizuku (honest limit).
-  root.addView(tv("MODE",13,mut,true),lp(-1,-2,18));
-  LinearLayout modes=new LinearLayout(this);modes.setOrientation(LinearLayout.HORIZONTAL);
-  modeAcc=btn("Accessibility",card,text);modeShizuku=btn("Direct (Shizuku)",card,text);
-  LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(0,dp(52),1);
-  modes.addView(modeAcc,mp);
-  mp=new LinearLayout.LayoutParams(0,dp(52),1);mp.leftMargin=dp(10);modes.addView(modeShizuku,mp);
-  root.addView(modes,lp(-1,-2,8));
-  modeAcc.setOnClickListener(v->{Store.setMode(this,Config.MODE_ACCESSIBILITY);refresh();});
-  modeShizuku.setOnClickListener(v->{Store.setMode(this,Config.MODE_SHIZUKU);refresh();toast("Direct mode: see Shizuku note in guide");});
-  Button start=btn("▶  START",acc,0xFF1B1F23);root.addView(start,lp(-1,dp(60),18));
-  Button stop=btn("■  STOP",dark?0xFF5B6470:0xFF8A8F94,0xFFFFFFFF);root.addView(stop,lp(-1,dp(54),10));
-  start.setOnClickListener(v->startQuiz());
-  stop.setOnClickListener(v->{Store.setActive(this,false);Store.log(this,"Stopped by you");refresh();toast("Stopped");});
-  TextView guide=tv("SETTINGS GUIDE\n\n"
-   +"ACCESSIBILITY MODE (recommended)\n"
-   +"1) Tap Accessibility Settings below.\n"
-   +"2) Installed apps → Telenor Quiz Auto → Turn ON → Allow.\n"
-   +"3) Come back. Tap START. START checks Accessibility is really ON first.\n"
-   +"4) App loads today answers (up to 10), brings My Telenor to front, backs safely to Home/Rewards Zone if any other screen was open, then Rewards Zone → Free MBs (collect if available, never Buy/Recharge, never ad CLAIM NOW) → back → Play & Win → quiz. Each question is matched to today answers by question text; if unsure, app stops instead of guessing. Claim is marked only on a win/already-claimed proof screen. Then back home, auto STOP.\n\n"
-   +"DIRECT (SHIZUKU) MODE — honest limit\n"
-   +"This build detects Shizuku install + permission and guides you, but it has no Shizuku API library, so it cannot inject taps into My Telenor. START in Direct mode will tell you this and ask before switching to Accessibility. It never pretends to run and never switches silently.\n\n"
-   +"No root, no password, no OTP, no captcha bypass. If login/OTP/payment screen comes, app stops — do that yourself.\n\n"
-   +"Widget: long-press home screen → Widgets → Telenor Quiz Auto. Small Start/Stop widget, resizable.\n\n"
-   +"If answers do not load, paste up to 10 answers below (one per line), then START.",14,text,false);
-  guide.setPadding(dp(16),dp(14),dp(16),dp(14));guide.setBackground(bg(card,14));
-  root.addView(guide,lp(-1,-2,16));
-  Button a11y=btn("Accessibility Settings",card,text);root.addView(a11y,lp(-1,dp(52),12));
-  a11y.setOnClickListener(v->{try{startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));}catch(Exception e){toast("Open Settings → Accessibility yourself");}});
-  Button shizuku=btn("Open Shizuku / guidance",card,text);root.addView(shizuku,lp(-1,dp(52),10));
-  shizuku.setOnClickListener(v->shizukuGuidance());
-  manual=new EditText(this);manual.setHint("Manual answers fallback (up to 10)\nQ1 answer\nQ2 answer\n...");
-  manual.setTextColor(text);manual.setHintTextColor(mut);manual.setBackground(bg(card,14));
-  manual.setPadding(dp(16),dp(12),dp(16),dp(12));manual.setMinLines(5);
-  manual.setText(Store.p(this).getString("manual",""));root.addView(manual,lp(-1,-2,12));
-  Button upd=btn("Check for update",card,text);root.addView(upd,lp(-1,dp(52),12));
+  top.addView(theme,new LinearLayout.LayoutParams(dp(48),dp(48)));
+  root.addView(top);
+  // Setup card: only while Accessibility is OFF.
+  setupCard=new LinearLayout(this);setupCard.setOrientation(LinearLayout.VERTICAL);
+  setupCard.setPadding(dp(20),dp(18),dp(20),dp(18));setupCard.setBackground(cardBg(card,stroke));
+  setupCard.addView(tv("One-time setup",17,text,true));
+  setupCard.addView(tv("Turn ON Accessibility so the app can tap My Telenor for you:\nInstalled apps → Telenor Quiz Auto → Turn ON → Allow.",
+   14,mut,false),lp(-1,-2,8));
+  Button a11y=btn("Open Accessibility Settings",acc,0xFF1B1F23);
+  setupCard.addView(a11y,lp(-1,dp(54),14));
+  a11y.setOnClickListener(v->{try{startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));}
+   catch(Exception e){toast("Open Settings → Accessibility yourself");}});
+  root.addView(setupCard,lp(-1,-2,24));
+  // One main button.
+  claimBtn=btn("Claim MBs",acc,0xFF1B1F23);claimBtn.setTextSize(19);
+  root.addView(claimBtn,lp(-1,dp(66),24));
+  claimBtn.setOnClickListener(v->onClaimTap());
+  failLine=tv("",14,dark?0xFFF0B4A6:0xFFB3261E,false);
+  failLine.setGravity(Gravity.CENTER);
+  root.addView(failLine,lp(-1,-2,10));
+  // Small clean info only: claim status + today's answers.
+  LinearLayout info=new LinearLayout(this);info.setOrientation(LinearLayout.VERTICAL);
+  info.setPadding(dp(20),dp(16),dp(20),dp(16));info.setBackground(cardBg(card,stroke));
+  claimInfo=tv("",15,text,true);info.addView(claimInfo);
+  answersInfo=tv("",14,mut,false);info.addView(answersInfo,lp(-1,-2,6));
+  root.addView(info,lp(-1,-2,16));
+  // More (closed by default): manual answers + check for update.
+  LinearLayout moreCard=new LinearLayout(this);moreCard.setOrientation(LinearLayout.VERTICAL);
+  moreCard.setPadding(dp(20),dp(6),dp(20),dp(6));moreCard.setBackground(cardBg(card,stroke));
+  LinearLayout moreHead=new LinearLayout(this);moreHead.setGravity(Gravity.CENTER_VERTICAL);
+  moreHead.setPadding(0,dp(12),0,dp(12));pressEffect(moreHead);
+  moreHead.addView(tv("More",16,text,true),new LinearLayout.LayoutParams(0,-2,1));
+  moreChevron=tv("›",22,mut,true);moreHead.addView(moreChevron);
+  moreCard.addView(moreHead);
+  moreBody=new LinearLayout(this);moreBody.setOrientation(LinearLayout.VERTICAL);
+  moreBody.setVisibility(View.GONE);
+  manual=new EditText(this);
+  manual.setHint("Manual answers (up to 10, one per line)\nQ1 answer\nQ2 answer");
+  manual.setTextColor(text);manual.setHintTextColor(mut);manual.setTextSize(15);
+  manual.setBackground(bg(dark?0xFF101A2E:0xFFF7F2E7,16));
+  manual.setPadding(dp(16),dp(14),dp(16),dp(14));manual.setMinLines(4);
+  manual.setText(Store.p(this).getString("manual",""));
+  moreBody.addView(manual,lp(-1,-2,6));
+  Button upd=btn("Check for update",dark?0xFF22304D:0xFFF1E8D2,text);
+  moreBody.addView(upd,lp(-1,dp(54),14));
   upd.setOnClickListener(v->checkUpdate());
-  Button copy=btn("Copy debug report",card,text);root.addView(copy,lp(-1,dp(52),10));
-  copy.setOnClickListener(v->{ClipboardManager cm=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);cm.setPrimaryClip(ClipData.newPlainText("debug",debug()));toast("Debug report copied");});
-  logView=tv("",12,mut,false);root.addView(logView,lp(-1,-2,16));
-  root.addView(tv("Version "+Config.VERSION_NAME+" ("+Config.VERSION_CODE+") • Accessibility reads only My Telenor quiz screen. No data collected.",12,mut,false),lp(-1,-2,10));
+  moreBody.addView(tv("Widget: long-press home screen → Widgets → Telenor Quiz Auto.",
+   13,mut,false),lp(-1,-2,14));
+  moreCard.addView(moreBody);
+  moreHead.setOnClickListener(v->{
+   moreOpen=!moreOpen;
+   moreBody.setVisibility(moreOpen?View.VISIBLE:View.GONE);
+   moreChevron.setText(moreOpen?"⌄":"›");});
+  root.addView(moreCard,lp(-1,-2,16));
+  // Version: long-press copies the debug report (log stays inside the app).
+  TextView version=tv("Version "+Config.VERSION_NAME,13,mut,false);
+  version.setGravity(Gravity.CENTER);version.setPadding(dp(16),dp(16),dp(16),dp(8));
+  version.setOnLongClickListener(v->{
+   ClipboardManager cm=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+   cm.setPrimaryClip(ClipData.newPlainText("debug",debug()));
+   toast("Debug report copied");return true;});
+  root.addView(version,lp(-1,-2,14));
   setContentView(sv);refresh();
  }
- String debug(){return "Telenor Quiz Auto "+Config.VERSION_NAME+" ("+Config.VERSION_CODE+")\nActive: "+Store.active(this)
-  +"\nMode: "+Store.mode(this)
+ String debug(){return "Telenor Quiz Auto "+Config.VERSION_NAME+" ("+Config.VERSION_CODE+")"
+  +"\nRunning: "+Store.running(this)
   +"\nAccessibility really ON (Settings.Secure): "+A11yCheck.reallyOn(this)
-  +"\n"+ShizukuCheck.stateText(this)
+  +"\nClaimed today (proof): "+Store.doneToday(this)
+  +"\nFailure: "+Store.failure(this)
   +"\nAnswers date: "+Store.p(this).getString("answers_date","-")+" count "+Store.answers(this).length()
-  +"\nLog:\n"+Store.p(this).getString("log","")+"\nLast screen:\n"+Store.p(this).getString("last_screen","");}
+  +"\nLog:\n"+Store.p(this).getString("log","")
+  +"\nLast screen:\n"+Store.p(this).getString("last_screen","");}
  void refresh(){
-  if(status==null)return;
-  boolean accMode=Config.MODE_ACCESSIBILITY.equals(Store.mode(this));
-  int acc=0xFFD9972B,card=dark?0xFF182238:0xFFFFFFFF,text=dark?0xFFF7F2E7:0xFF16233C;
-  if(modeAcc!=null){modeAcc.setBackground(bg(accMode?acc:card,14));modeAcc.setTextColor(accMode?0xFF1B1F23:text);}
-  if(modeShizuku!=null){modeShizuku.setBackground(bg(accMode?card:acc,14));modeShizuku.setTextColor(accMode?text:0xFF1B1F23);}
-  status.setText((Store.active(this)?"● RUNNING":"○ STOPPED")
-   +"\nMode: "+(accMode?"Accessibility":"Direct (Shizuku)")
-   +"\nAccessibility: "+(A11yCheck.reallyOn(this)?"ON":"OFF — turn ON in guide")
-   +"\n"+ShizukuCheck.stateText(this)
-   +"\nClaimed today: "+(Store.claimedToday(this,"quiz_claimed_date")?"Yes — Already claimed":Store.claimedToday(this,"free_mbs_claimed_date")?"Free MBs claimed":"Not yet")
-   +"\nToday answers: "+Store.answers(this).length()+" ("+Store.p(this).getString("answers_date","not loaded")+")");
-  logView.setText(Store.p(this).getString("log",""));
-  try{QuizWidget.updateAll(this);}catch(Exception ignored){}
- }
- void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
- void useAccessibilityMode(){
-  Store.setMode(this,Config.MODE_ACCESSIBILITY);refresh();
-  if(!A11yCheck.reallyOn(this)){
-   toast("Accessibility is OFF. Turn it ON, then tap START.");
-   try{startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));}catch(Exception ignored){}
-  }else toast("Accessibility mode selected. Tap START.");
- }
- void shizukuGuidance(){
-  int st=ShizukuCheck.state(this);
-  String msg;
-  if(st==0)msg="Shizuku is not installed on this phone.\n\nDirect mode needs the Shizuku app, started and running. Even then, this build has no Shizuku API library, so it cannot inject taps into My Telenor.\n\nUse Accessibility mode — it does the full quiz.";
-  else if(st==1)msg="Shizuku is installed, but permission is not granted to this app.\n\n1) Open Shizuku and start it (wireless debugging / root, as Shizuku shows).\n2) Tap Request permission below and allow.\n\nHonest limit: even with permission, this build has no Shizuku API library, so it cannot inject taps into My Telenor. Use Accessibility mode for the quiz.";
-  else msg="Shizuku permission is granted.\n\nHonest limit: this build has no Shizuku API library / UserService, so it still cannot inject taps into My Telenor. It will not pretend Direct mode is running.\n\nUse Accessibility mode for the quiz.";
-  AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle("Direct (Shizuku) mode").setMessage(msg)
-   .setPositiveButton("Use Accessibility",(d,w)->useAccessibilityMode())
-   .setNegativeButton("Cancel",null);
-  if(st!=0)b.setNeutralButton(st==1?"Request permission":"Open Shizuku",(d,w)->{
-   if(st==1){ShizukuCheck.requestPermission(this);if(!ShizukuCheck.openShizuku(this))toast("Open Shizuku yourself and start it first");}
-   else if(!ShizukuCheck.openShizuku(this))toast("Could not open Shizuku");
-  });
-  b.show();
- }
- void startQuiz(){
-  Store.p(this).edit().putString("manual",manual.getText().toString()).apply();
-  if(Config.MODE_SHIZUKU.equals(Store.mode(this))){
-   // Never RUNNING, never silent fallback: explain and ask.
-   Store.log(this,"Direct (Shizuku) START: "+ShizukuCheck.stateText(this)+" — not running, asking user");
-   shizukuGuidance();refresh();return;
+  if(claimBtn==null)return;
+  boolean run=Store.running(this),done=Store.doneToday(this);
+  String label=QuizLogic.claimLabel(run,done);
+  if(!label.equals(claimBtn.getText().toString())){
+   claimBtn.animate().alpha(0.55f).setDuration(90).withEndAction(()->{
+    claimBtn.setText(label);claimBtn.animate().alpha(1f).setDuration(160).start();}).start();
   }
-  if(!A11yCheck.reallyOn(this)){
-   Store.setActive(this,false);
-   Store.log(this,"START blocked: Accessibility is really OFF (Settings.Secure check)");
-   new AlertDialog.Builder(this).setTitle("Accessibility is OFF")
-    .setMessage("Telenor Quiz Auto Accessibility is not ON, so START cannot run.\n\nInstalled apps → Telenor Quiz Auto → Turn ON → Allow. Then come back and tap START.")
-    .setPositiveButton("Open Accessibility Settings",(d,w)->{try{startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));}catch(Exception e){toast("Open Settings → Accessibility yourself");}})
-    .setNegativeButton("Cancel",null).show();
-   refresh();return;
-  }
-  toast("Loading today answers…");
+  claimBtn.setEnabled(QuizLogic.claimEnabled(done));
+  claimBtn.setBackground(bg(done?(dark?0xFF3A4356:0xFFD8D2C4):0xFFD9972B,20));
+  claimBtn.setTextColor(done?(dark?0xFFD8D2C4:0xFF5F6B7E):0xFF1B1F23);
+  String fail=Store.failure(this);
+  failLine.setText(fail);failLine.setVisibility(fail.isEmpty()?View.GONE:View.VISIBLE);
+  claimInfo.setText(done?"Claimed today ✓"
+   :Store.claimedToday(this,"free_mbs_claimed_date")?"Free MBs claimed — quiz not yet"
+   :"Not claimed yet today");
+  int n=Store.answers(this).length();
+  String date=Store.p(this).getString("answers_date","");
+  answersInfo.setText(Store.answersToday(this)
+   ?"Today's answers: "+n+"  •  "+date
+   :"Today's answers: not loaded yet"+(date.isEmpty()?"":"  •  last "+date));
+  setupCard.setVisibility(A11yCheck.reallyOn(this)?View.GONE:View.VISIBLE);
+  Store.updateWidget(this);
+ }
+ void loadAnswersInfo(){
+  if(answersLoading||Store.answersToday(this))return;
+  answersLoading=true;
   new Thread(()->{
-   boolean ok=false;String msg="";
-   try{JSONArray a=fetchAnswers();Store.saveAnswers(this,a);ok=true;msg="Loaded "+a.length()+" answers";}
-   catch(Exception e){msg="Answer load failed: "+e.getMessage();}
-   if(!ok){try{List<String>m=QuizLogic.parseManual(manual.getText().toString());
-     if(!m.isEmpty()&&QuizLogic.validAnswerCount(m.size())){JSONArray a=new JSONArray();for(String s:m){JSONObject o=new JSONObject();o.put("question_text","");o.put("correct_text",s);a.put(o);}Store.saveAnswers(this,a);ok=true;msg="Using "+m.size()+" manual answers";}
-     else if(m.size()>Config.MAX_ANSWERS)msg="Manual answers: maximum "+Config.MAX_ANSWERS;
-    }catch(Exception e){msg="Manual answers error";}}
-   final boolean fok=ok;final String fmsg=msg;
-   runOnUiThread(()->{Store.log(this,fmsg);if(!fok){toast(fmsg+"\nPaste manual answers below.");refresh();return;}
-    if(!A11yCheck.reallyOn(this)){Store.setActive(this,false);toast("Accessibility turned OFF. START cancelled.");refresh();return;}
-    Intent i=getPackageManager().getLaunchIntentForPackage(Config.TELENOR_PACKAGE);
-    if(i==null){Store.setActive(this,false);toast("My Telenor app not found. Install it first.");Store.log(this,"My Telenor not installed");refresh();return;}
-    Store.setActive(this,true);refresh();
-    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);startActivity(i);toast("Started. Do not touch screen.");});
+   try{AnswersLoader.load(this);}catch(Exception ignored){}
+   answersLoading=false;runOnUiThread(this::refresh);
   }).start();
  }
- JSONArray fetchAnswers()throws Exception{
-  HttpURLConnection c=(HttpURLConnection)new URL(Config.ANSWERS_URL+"?t="+System.currentTimeMillis()).openConnection();
-  c.setConnectTimeout(12000);c.setReadTimeout(12000);c.setRequestProperty("Cache-Control","no-cache");
-  if(c.getResponseCode()!=200)throw new IOException("Answers server HTTP "+c.getResponseCode());
-  JSONObject j=new JSONObject(read(c.getInputStream()));
-  if(!Store.today().equals(j.optString("date")))throw new IOException("Today answers not uploaded yet ("+j.optString("date","no date")+")");
-  JSONArray a=j.getJSONArray("answers");
-  if(!QuizLogic.validAnswerCount(a.length()))throw new IOException("Answers must be 1-"+Config.MAX_ANSWERS+", got "+a.length());
-  for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);
-   if(o==null||o.optString("correct_text").trim().isEmpty())throw new IOException("Answer Q"+(i+1)+" is empty");}
-  return a;
+ void onClaimTap(){
+  if(manual!=null)Store.p(this).edit().putString("manual",manual.getText().toString()).apply();
+  if(Store.doneToday(this)){refresh();return;}
+  if(Store.running(this)){Store.cancel(this);toast("Cancelled");refresh();return;}
+  if(!A11yCheck.reallyOn(this)){
+   refresh();toast("Turn ON Accessibility first — see setup above.");return;}
+  if(QuizAccessibilityService.instance==null){
+   Store.setFailure(this,"Accessibility is starting. Tap again.");refresh();return;}
+  QuizAccessibilityService.instance.beginClaim();
+  refresh();
  }
- String read(InputStream in)throws Exception{ByteArrayOutputStream o=new ByteArrayOutputStream();byte[]b=new byte[8192];int n;while((n=in.read(b))>0)o.write(b,0,n);return o.toString("UTF-8");}
+ void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
  void checkUpdate(){toast("Checking update…");new Thread(()->{try{
    HttpURLConnection c=(HttpURLConnection)new URL(Config.UPDATE_URL).openConnection();c.setConnectTimeout(10000);
    if(c.getResponseCode()!=200)throw new IOException("No update server yet");
-   JSONObject j=new JSONObject(read(c.getInputStream()));
+   JSONObject j=new JSONObject(AnswersLoader.read(c.getInputStream()));
    if(j.optInt("versionCode",1)<=Config.VERSION_CODE){runOnUiThread(()->toast("Already latest"));return;}
    String apk=j.getString("apkUrl");HttpURLConnection d=(HttpURLConnection)new URL(apk).openConnection();
    File dir=new File(getCacheDir(),"updates");dir.mkdirs();File f=new File(dir,"TelenorQuizAuto.apk");

@@ -3,7 +3,7 @@ import java.util.*;
 public class QuizLogicTest{static int n=0;static void t(boolean b,String s){n++;if(!b)throw new AssertionError(s);}
 public static void main(String[]a){
  // version single source
- t(Config.VERSION_CODE==6,"versionCode 6");t("2.0".equals(Config.VERSION_NAME),"versionName 2.0");
+ t(Config.VERSION_CODE==7,"versionCode 7");t("2.1".equals(Config.VERSION_NAME),"versionName 2.1");
  t(Config.MAX_ANSWERS==10,"max 10 answers");
  t(QuizLogic.validAnswerCount(10),"10 ok");t(QuizLogic.validAnswerCount(5),"5 ok");
  t(!QuizLogic.validAnswerCount(11),"11 refused");t(!QuizLogic.validAnswerCount(0),"0 refused");
@@ -85,8 +85,14 @@ public static void main(String[]a){
  t(!QuizLogic.accessibilityListed("",pkg,cls),"a11y empty setting");
  t(!QuizLogic.accessibilityListed(null,pkg,cls),"a11y null setting");
  t(!QuizLogic.accessibilityListed(pkg+"/.OtherService",pkg,cls),"a11y wrong service");
- // Shizuku honest states
- t(QuizLogic.shizukuState(false,false)==0,"shizuku not installed");
- t(QuizLogic.shizukuState(true,false)==1,"shizuku no permission");
- t(QuizLogic.shizukuState(true,true)==2,"shizuku granted still no tap injection");
+ // One-button claim UI state (app + widget share this)
+ t("Claim MBs".equals(QuizLogic.claimLabel(false,false)),"label idle");
+ t("Claiming\u2026".equals(QuizLogic.claimLabel(true,false)),"label running");
+ t("Claimed \u2713".equals(QuizLogic.claimLabel(false,true)),"label claimed");
+ t("Claimed \u2713".equals(QuizLogic.claimLabel(true,true)),"claimed wins over running");
+ t(QuizLogic.claimEnabled(false),"enabled before claim");
+ t(!QuizLogic.claimEnabled(true),"disabled after proof claim");
+ t("question did not match.".equals(QuizLogic.shortFailure("Stopped: question did not match. Send debug report.")),"short failure strips stop/debug");
+ t(QuizLogic.shortFailure("").contains("retry"),"short failure empty retries");
+ t(QuizLogic.shortFailure("x".repeat(200)).length()<=92,"short failure one line cap");
  System.out.println("Tests passed: "+n);}}
