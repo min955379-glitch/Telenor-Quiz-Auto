@@ -28,8 +28,8 @@ Release: https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/tag/v2.0
 - [x] Release v2.0 published; release APK re-downloaded, SHA + signature verified vs v1.4, then `version.json` updated to code 6 / 2.0.
 - [ ] Shizuku tap injection would need the Shizuku API library + UserService — separate decision, not in this build.
 
-## v2.1 (versionCode 7) — built 2026-12-23, release pending parent browser step
+## v2.1 (versionCode 7) — RELEASED 2026-12-23
+Release: https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/tag/v2.1 — downloaded release APK verified: SHA-256 `3232c01753af647247b95994a14c084bbc93c8a6faf2f9d883575ab8692bd518` matches, 42,076 bytes, signing cert SHA-256 `3a9c3867ac3bbd6a57586b2686f3b227274b9d22def94e765c9b0f4392ed676b` identical to v2.0, package `com.ibrahim.telenorquizauto` versionCode 7 / 2.1. Only after that, `version.json` updated to code 7 / 2.1.
 - UI polish per spec; automation logic preserved. Direct/Shizuku removed, migration clears old mode pref.
-- Tests 87 passed. APK 42,076 bytes, SHA-256 `3232c01753af647247b95994a14c084bbc93c8a6faf2f9d883575ab8692bd518`, cert `3a9c3867…92ed676b` same as v2.0/v1.4, package unchanged.
-- Order: source push (version.json still 2.0) → parent creates Release v2.1 + uploads APK → download verify SHA/signature → only then version.json to 7/2.1.
-- Not tested: real phone UI/widget/update tap.
+- Tests 87 passed.
+- Not tested: real phone UI/widget/update tap from 2.0.

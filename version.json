@@ -1,7 +1,7 @@
 {
-  "versionCode": 6,
-  "versionName": "2.0",
-  "apkUrl": "https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/download/v2.0/TelenorQuizAuto.apk",
-  "sha256": "49fdd92418e1eb8ba32e7ed5d4b607327a5a1e409149a1cbf27c02ae3aa0dd78",
-  "changelog": "Home recovery, already-claimed proof, widget, Direct/Shizuku check"
+  "versionCode": 7,
+  "versionName": "2.1",
+  "apkUrl": "https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/download/v2.1/TelenorQuizAuto.apk",
+  "sha256": "3232c01753af647247b95994a14c084bbc93c8a6faf2f9d883575ab8692bd518",
+  "changelog": "UI clean-up: Claim MBs button, Accessibility only, clean widget"
 }
