@@ -1,0 +1,2 @@
+-keep class com.ibrahim.telenorquizauto.** { *; }
+-dontwarn **
