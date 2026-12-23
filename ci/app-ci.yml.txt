@@ -1,0 +1,27 @@
+name: App CI
+on:
+  push:
+    branches: [main, "arena/**"]
+    paths-ignore: ["answers.json", "version.json", "**.md"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: app-ci-${{ github.ref }}
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with: {fetch-depth: 0}
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: "17"}
+      - name: Run ci/run.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: if [ -f ci/run.sh ]; then bash ci/run.sh; else echo "Nothing to run yet"; fi
