@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:layout_width="match_parent" android:layout_height="match_parent"
+ android:orientation="vertical" android:padding="10dp"
+ android:background="@drawable/widget_bg">
+ <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+  android:text="Telenor Quiz Auto" android:textColor="#F7F2E7"
+  android:textSize="14sp" android:textStyle="bold" android:maxLines="1"/>
+ <TextView android:id="@+id/widget_status"
+  android:layout_width="match_parent" android:layout_height="wrap_content"
+  android:text="○ STOPPED" android:textColor="#D8D2C4"
+  android:textSize="12sp" android:maxLines="1" android:layout_marginTop="2dp"/>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
+  android:layout_weight="1" android:orientation="horizontal"
+  android:gravity="center_vertical" android:layout_marginTop="6dp">
+  <Button android:id="@+id/widget_start"
+   android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+   android:minHeight="36dp" android:text="▶ START" android:textSize="13sp"
+   android:textColor="#1B1F23" android:background="@drawable/widget_btn_gold"/>
+  <Button android:id="@+id/widget_stop"
+   android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+   android:layout_marginStart="8dp" android:minHeight="36dp"
+   android:text="■ STOP" android:textSize="13sp"
+   android:textColor="#FFFFFF" android:background="@drawable/widget_btn_grey"/>
+ </LinearLayout>
+</LinearLayout>

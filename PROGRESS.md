@@ -1,0 +1,29 @@
+# PROGRESS — Telenor Quiz Auto
+
+## v2.0 (versionCode 6) — coded + built 2026-12-23, source pushed to main, NOT released
+`version.json` intentionally untouched (still 1.4 / code 5) until release is approved. APK direct link (Muse storage, expires 2026-12-25T14:47:52Z): https://muse.ai/files/1394077353788625/1824150415359306/h1xmuie26jl6djaufnzcqyjx/TelenorQuizAuto.apk
+
+### Bugs addressed
+- [x] Scroll: screen checked after each scroll; identical screen = stuck count, stop/give up honestly. No tile tapped behind bottom bar (`tileSafe`: fully on screen and above bottom-nav top, else scroll to reveal and re-check).
+- [x] Back verified: screen must change after Back; escalation Back → on-screen back arrow (top area) → Home tab → reopen My Telenor → honest stop.
+- [x] Timed Handler loop (1.1s) re-checks static screens, not events only; per-stage timeouts (home 70s, Free/Play 50s, quiz 150s), no-progress retries max 3, overall 4-minute limit, wrong-package relaunch max 2.
+- [x] Never ads CLAIM NOW: removed from claim buttons, `isForbidden` + `tap()` guard everywhere. Claimed only on proof screens (already availed/collected, tomorrow's reward, You Win/congratulations+reward, already played); button tap alone never marks claimed, no-proof finish says NOT marked.
+- [x] Quiz daily 10 answers: 1–10 accepted everywhere (fetch, manual, update-answers.sh), >10 refused. Matched by `question_text` similarity (best ≥0.45, margin ≥0.10, used answers not reused); unsure/ambiguous/duplicate-option/missing-option stops, no guessing. Empty `question_text` = logged order fallback.
+- [x] Accessibility really ON: `Settings.Secure` ACCESSIBILITY_ENABLED + ENABLED_ACCESSIBILITY_SERVICES parsed for our component, checked in status, before START, and again after answers load. OFF = no RUNNING, dialog + settings. Widget Start goes through same gate.
+- [x] Modes Accessibility + Direct (Shizuku): install detection (`moe.shizuku.privileged.api`), permission check/request (`API_V23`), open-Shizuku + guidance dialogs. Honest limit stated in app/README: no Shizuku API library/UserService in this build, cannot inject taps; Direct START prompts before Accessibility fallback, never silent, never fake RUNNING.
+- [x] Private DNS style navy/gold/cream light + dark, no green; responsive dp layout (no raw px sizes); resizable widget (Start/Stop/status, horizontal+vertical resize, 2x1 target cell).
+- [x] versionCode 6 / versionName 2.0 single source `Config.java`; `build-manual.sh` parses Config, fails if keystore missing, never creates a new key (verified in temp dir: exit 1, no keystore created).
+- [x] Workflow (local file only): update-metadata push trigger removed (tag `v*` + manual dispatch only), version read from Config, `./run-tests.sh` without `|| true` so test failure fails release.
+
+### Verification (2026-12-23)
+- Tests: `./run-tests.sh` → **81 passed**.
+- Build: `./build-manual.sh` → Telenor Quiz Auto 2.0 (6), 41,937 bytes.
+- Signing cert SHA-256: `3a9c3867ac3bbd6a57586b2686f3b227274b9d22def94e765c9b0f4392ed676b` (matches 3A9C…676B, same key as v1.4).
+- APK SHA-256: `49fdd92418e1eb8ba32e7ed5d4b607327a5a1e409149a1cbf27c02ae3aa0dd78`
+- APK manifest checked: versionCode 6 / 2.0, Shizuku permission + query, widget receiver + appwidget provider, accessibility service.
+
+### Pending (needs Ibrahim approval / real phone)
+- [ ] Real-phone test: Accessibility gate, Free MBs, 10-question quiz with `question_text` answers, widget, light/dark. Telenor UI text/bounds can differ; proof-screen phrases may need tuning from debug report.
+- [ ] Daily answers job: publish 10 answers **with question_text** each morning (script alone writes empty question_text = order fallback).
+- [ ] Release: code pushed to main; still needs tag `v2.0` (or manual workflow / browser release creation), then update `version.json` to code 6 / 2.0 with release APK URL + SHA-256. Not done yet by instruction.
+- [ ] Shizuku tap injection would need the Shizuku API library + UserService — separate decision, not in this build.

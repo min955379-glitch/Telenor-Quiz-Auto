@@ -2,3 +2,4 @@ build-manual/
 build-test/
 *.keystore
 *.idsig
+*.apk

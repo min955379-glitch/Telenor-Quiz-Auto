@@ -1,15 +1,24 @@
 package com.ibrahim.telenorquizauto;
 import java.util.*;
+import java.util.regex.*;
 public final class QuizLogic {
  public static String norm(String s){ if(s==null)return ""; return s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9 ]"," ").replaceAll("\\s+"," ").trim(); }
  public static boolean textMatch(String node,String target){ String a=norm(node),b=norm(target); if(a.isEmpty()||b.isEmpty())return false; if(a.equals(b))return true; if(b.length()>=4&&(a.contains(b)||b.contains(a)))return true; return false; }
  public static double similarity(String a,String b){ Set<String>x=new HashSet<>(Arrays.asList(norm(a).split(" "))),y=new HashSet<>(Arrays.asList(norm(b).split(" "))); x.remove("");y.remove(""); if(x.isEmpty()||y.isEmpty())return 0; int n=0; for(String w:x)if(y.contains(w))n++; return (double)n/Math.max(x.size(),y.size()); }
  public static boolean isBlocked(String s){ String a=norm(s); String[] b={"enter otp","otp code","captcha","verify you are human","enter password","pin code","login to continue"}; for(String w:b)if(a.contains(w))return true; return false; }
- public static boolean isForbidden(String s){ String a=norm(s); String[] b={"buy now","buy package","easyload","easy load","recharge","explore packages","subscribe","make your own package","get loan"}; for(String w:b)if(a.contains(w))return true; return false; }
+ // "CLAIM NOW" is an ad pattern in My Telenor. It is never tapped, anywhere.
+ public static boolean isAdClaimNow(String s){ return norm(s).contains("claim now"); }
+ public static boolean isForbidden(String s){ String a=norm(s); if(isAdClaimNow(s))return true; String[] b={"buy now","buy package","easyload","easy load","recharge","explore packages","subscribe","make your own package","get loan"}; for(String w:b)if(a.contains(w))return true; return false; }
  public static boolean isAlreadyPlayed(String s){ String a=norm(s); return a.contains("already played today")||a.contains("come again tomorrow to win"); }
  public static boolean isFreeMbsDone(String s){ String a=norm(s); return a.contains("tomorrow s reward will be ready")||a.contains("already availed")||a.contains("already collected"); }
+ // Claimed is marked ONLY on a proof screen, never because a button was tapped.
+ public static boolean isFreeMbsProof(String s){ String a=norm(s); return isFreeMbsDone(s)||a.contains("reward added")||a.contains("mbs added")||a.contains("successfully availed")||a.contains("successfully collected")||a.contains("free mbs claimed"); }
+ public static boolean isQuizProof(String s){ String a=norm(s); if(isAlreadyPlayed(s))return true;
+  if(a.contains("you win")||a.contains("you have won")||a.contains("you won"))return true;
+  if(a.contains("congratulations")&&(a.contains("mb")||a.contains("reward")||a.contains("won")||a.contains("win")||a.contains("quiz")))return true;
+  return a.contains("reward added")||a.contains("mbs added")||a.contains("prize added"); }
  public static boolean isFreeMbsScreen(String s){ String a=norm(s); return a.contains("free mbs")&&(a.contains("day 1")||a.contains("availed")||a.contains("reward will be")); }
- public static boolean isClaimButton(String s){ String a=norm(s); if(isForbidden(s))return false; return a.equals("claim")||a.equals("collect")||a.equals("avail")||a.equals("claim reward")||a.equals("collect reward")||a.equals("get reward")||a.equals("claim now")||a.equals("collect now"); }
+ public static boolean isClaimButton(String s){ String a=norm(s); if(isForbidden(s))return false; return a.equals("claim")||a.equals("collect")||a.equals("avail")||a.equals("claim reward")||a.equals("collect reward")||a.equals("get reward")||a.equals("collect now"); }
  public static boolean isHomeScreen(String s){ String a=norm(s);
   if(a.contains("rewards zone")&&(a.contains("free mbs")||a.contains("play win")||a.contains("remaining usage")||a.contains("digital services")))return true;
   if(a.contains("remaining usage")&&a.contains("balance")&&a.contains("rewards zone"))return true;
@@ -18,5 +27,60 @@ public final class QuizLogic {
  public static boolean needsHomeRecovery(String s){ return !isHomeScreen(s); }
  public static boolean isNav(String s){ String a=norm(s); return a.equals("play win")||a.equals("play and win")||a.contains("test your skills")||a.equals("free mbs")||a.equals("free mb")||a.contains("daily quiz")||a.equals("quiz"); }
  public static boolean isNext(String s){ String a=norm(s); if(isForbidden(s))return false; return a.equals("next")||a.equals("submit")||a.equals("claim")||a.equals("claim reward")||a.equals("done")||a.equals("continue")||a.equals("play")||a.equals("start quiz"); }
+ public static boolean isBackArrow(String s){ String a=norm(s); if(s!=null&&(s.contains("←")||s.contains("‹")))return true; return a.equals("back")||a.equals("go back")||a.equals("navigate up")||a.equals("previous")||a.equals("back button"); }
+ public static boolean screenChanged(String before,String after){ return !norm(before).equals(norm(after)); }
+ // A content tile is safe to tap only when fully on screen and not hidden
+ // behind the bottom navigation bar. bottomBarTop<=0 means "unknown": use
+ // the bottom 12% of the screen as the reserved bar area.
+ public static boolean tileSafe(int top,int bottom,int screenHeight,int bottomBarTop){
+  if(screenHeight<=0||bottom<=top||top<0||bottom>screenHeight)return false;
+  int limit=bottomBarTop>0?bottomBarTop:(int)(screenHeight*0.88);
+  return bottom<=limit; }
+ public static boolean validAnswerCount(int n){ return n>=1&&n<=Config.MAX_ANSWERS; }
  public static List<String> parseManual(String raw){ List<String>o=new ArrayList<>(); if(raw==null)return o; for(String l:raw.split("\n")){ String s=l.trim().replaceFirst("(?i)^Q\\d+\\s*[:.-]?\\s*(Answer\\s*:\\s*)?","").trim(); if(!s.isEmpty())o.add(s);} return o; }
+ // Pick the most likely question text from visible node texts.
+ public static String extractQuestionCandidate(List<String> texts){
+  String best="",bestQ="";
+  for(String t:texts){ if(t==null)continue; String s=t.trim(); if(s.length()<12)continue;
+   if(isForbidden(s)||isBlocked(s))continue; String a=norm(s);
+   if(a.split(" ").length<4)continue;
+   if(s.contains("?")&&s.length()>bestQ.length())bestQ=s;
+   if(s.length()>best.length())best=s; }
+  if(!bestQ.isEmpty())return bestQ;
+  return best.length()>=30?best:""; }
+ // Match the on-screen question to today's answers by question_text.
+ // Returns: index >=0 confident match; -1 unsure (caller must stop, not
+ // guess); -2 no question_text supplied at all (order fallback allowed).
+ public static int matchQuestion(String onScreen,List<String> questionTexts,Set<Integer> used){
+  boolean any=false; for(String q:questionTexts)if(q!=null&&!norm(q).isEmpty())any=true;
+  if(!any)return -2;
+  if(onScreen==null||norm(onScreen).isEmpty())return -1;
+  int best=-1; double bestScore=0,second=0;
+  for(int i=0;i<questionTexts.size();i++){ if(used!=null&&used.contains(i))continue;
+   double sc=similarity(onScreen,questionTexts.get(i));
+   if(sc>bestScore){second=bestScore;bestScore=sc;best=i;} else if(sc>second)second=sc; }
+  if(best<0||bestScore<0.45)return -1;
+  if(bestScore-second<0.10)return -1;
+  return best; }
+ public static int parseQuestionProgress(String s){
+  if(s==null)return 0;
+  Matcher m=Pattern.compile("(?i)(?:question|q)\\s*(\\d{1,2})\\s*(?:/|of)\\s*(\\d{1,2})").matcher(s);
+  if(m.find()){int n=Integer.parseInt(m.group(1)); if(n>=1&&n<=Config.MAX_ANSWERS)return n;}
+  return 0; }
+ // Parse Settings.Secure ENABLED_ACCESSIBILITY_SERVICES (colon separated
+ // flattened components) and check our service is really listed.
+ public static boolean accessibilityListed(String setting,String pkg,String className){
+  if(setting==null||setting.trim().isEmpty())return false;
+  for(String part:setting.split(":")){ String p=part.trim(); if(p.isEmpty())continue;
+   int slash=p.indexOf('/'); if(slash<0)continue;
+   String pp=p.substring(0,slash),cc=p.substring(slash+1);
+   if(!pp.equals(pkg))continue;
+   if(cc.equals(className)||cc.equals("."+className.substring(className.lastIndexOf('.')+1))
+      ||cc.equals(className.substring(className.lastIndexOf('.')+1)))return true; }
+  return false; }
+ // 0 = Shizuku not installed, 1 = installed but permission not granted,
+ // 2 = permission granted (this build still cannot inject taps: no Shizuku
+ // API library / UserService binder, so caller must prompt, never run).
+ public static int shizukuState(boolean installed,boolean permissionGranted){
+  if(!installed)return 0; return permissionGranted?2:1; }
 }
