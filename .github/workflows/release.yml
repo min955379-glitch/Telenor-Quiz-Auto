@@ -1,0 +1,72 @@
+name: Signed Release
+on:
+  push:
+    branches: [main]
+    paths: ["version.json"]
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: Determine release tag
+        id: meta
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          VERSION_CODE=$(python3 -c "import json;print(json.load(open('version.json'))['versionCode'])")
+          VERSION_NAME=$(python3 -c "import json;print(json.load(open('version.json'))['versionName'])")
+          TAG="v${VERSION_NAME}"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-java@v4
+        if: steps.meta.outputs.exists == 'false'
+        with: {distribution: temurin, java-version: "17"}
+      - name: Install Android SDK packages
+        if: steps.meta.outputs.exists == 'false'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+      - name: Check signing secrets
+        if: steps.meta.outputs.exists == 'false'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Missing signing secrets. Add KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD in Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > build-manual.keystore
+          chmod 600 build-manual.keystore
+      - name: Build signed APK
+        if: steps.meta.outputs.exists == 'false'
+        run: |
+          chmod +x build-manual.sh run-tests.sh
+          ./run-tests.sh || true
+          JAVA_HOME="$JAVA_HOME" ANDROID_SDK_ROOT="$ANDROID_HOME" ./build-manual.sh
+      - name: Package latest.json and checksum
+        if: steps.meta.outputs.exists == 'false'
+        run: |
+          mkdir -p release-out
+          cp TelenorQuizAuto.apk release-out/
+          SHA256=$(sha256sum release-out/TelenorQuizAuto.apk | awk '{print $1}')
+          SIZE=$(stat -c%s release-out/TelenorQuizAuto.apk)
+          python3 - "${{ steps.meta.outputs.version_code }}" "${{ steps.meta.outputs.version_name }}" "$SHA256" "$SIZE" <<'PY'
+          import json,sys,os
+          code,name,sha,size=sys.argv[1:]
+          data={"versionCode":int(code),"versionName":name,"apkUrl":f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/v{name}/TelenorQuizAuto.apk","sha256":sha,"sizeBytes":int(size),"changelog":f"Release v{name}: see CHANGELOG.md"}
+          json.dump(data,open("release-out/latest.json","w"),indent=2)
+          PY
+          echo "$SHA256  TelenorQuizAuto.apk" > release-out/TelenorQuizAuto.apk.sha256
+      - name: Publish GitHub Release
+        if: steps.meta.outputs.exists == 'false'
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          gh release create "${{ steps.meta.outputs.tag }}" release-out/TelenorQuizAuto.apk release-out/latest.json release-out/TelenorQuizAuto.apk.sha256 --target "$GITHUB_SHA" --title "Telenor Quiz Auto ${{ steps.meta.outputs.tag }}" --generate-notes
