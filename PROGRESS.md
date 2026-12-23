@@ -1,7 +1,7 @@
 # PROGRESS — Telenor Quiz Auto
 
-## v2.0 (versionCode 6) — coded + built 2026-12-23, source pushed to main, NOT released
-`version.json` intentionally untouched (still 1.4 / code 5) until release is approved. APK direct link (Muse storage, expires 2026-12-25T14:47:52Z): https://muse.ai/files/1394077353788625/1824150415359306/h1xmuie26jl6djaufnzcqyjx/TelenorQuizAuto.apk
+## v2.0 (versionCode 6) — RELEASED 2026-12-23
+Release: https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/tag/v2.0 — downloaded release APK verified: SHA-256 `49fdd92418e1eb8ba32e7ed5d4b607327a5a1e409149a1cbf27c02ae3aa0dd78` matches, signing cert SHA-256 `3a9c3867ac3bbd6a57586b2686f3b227274b9d22def94e765c9b0f4392ed676b` identical to v1.4, package `com.ibrahim.telenorquizauto` versionCode 6 / 2.0. Only after that, `version.json` updated to code 6 / 2.0. APK direct link (Muse storage, expires 2026-12-25T14:47:52Z): https://muse.ai/files/1394077353788625/1824150415359306/h1xmuie26jl6djaufnzcqyjx/TelenorQuizAuto.apk
 
 ### Bugs addressed
 - [x] Scroll: screen checked after each scroll; identical screen = stuck count, stop/give up honestly. No tile tapped behind bottom bar (`tileSafe`: fully on screen and above bottom-nav top, else scroll to reveal and re-check).
@@ -25,5 +25,5 @@
 ### Pending (needs Ibrahim approval / real phone)
 - [ ] Real-phone test: Accessibility gate, Free MBs, 10-question quiz with `question_text` answers, widget, light/dark. Telenor UI text/bounds can differ; proof-screen phrases may need tuning from debug report.
 - [ ] Daily answers job: publish 10 answers **with question_text** each morning (script alone writes empty question_text = order fallback).
-- [ ] Release: code pushed to main; still needs tag `v2.0` (or manual workflow / browser release creation), then update `version.json` to code 6 / 2.0 with release APK URL + SHA-256. Not done yet by instruction.
+- [x] Release v2.0 published; release APK re-downloaded, SHA + signature verified vs v1.4, then `version.json` updated to code 6 / 2.0.
 - [ ] Shizuku tap injection would need the Shizuku API library + UserService — separate decision, not in this build.

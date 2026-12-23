@@ -1,7 +1,7 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4",
-  "apkUrl": "https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/download/v1.4/TelenorQuizAuto.apk",
-  "sha256": "5958ed70b14cca24d872d7250ff2acd9feb6f79f3d8669edddf54fff3aaf44fc",
-  "changelog": "Already claimed toast/status, Claimed today saved"
+  "versionCode": 6,
+  "versionName": "2.0",
+  "apkUrl": "https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/download/v2.0/TelenorQuizAuto.apk",
+  "sha256": "49fdd92418e1eb8ba32e7ed5d4b607327a5a1e409149a1cbf27c02ae3aa0dd78",
+  "changelog": "Home recovery, already-claimed proof, widget, Direct/Shizuku check"
 }
