@@ -1,3 +1,6 @@
+## 2.13 (versionCode 19)
+- Update signature-check fix: some phones returned no signing info for the downloaded APK, so genuine updates were refused as "signature mismatch". Checker now tries contents signers, signing history and legacy signatures against the same pinned cert. Same package/key; install over old version, no uninstall.
+
 # Changelog
 ## 2.12 (versionCode 18)
 - CLAIM fix: pick CLAIM button vertically aligned with today's DAY row (hidden availed-row buttons never tapped), gesture/action/row-coordinate retries x4, confirmation dialog. Background Back-to-Home up to 8. v2.11 API-first update check kept.

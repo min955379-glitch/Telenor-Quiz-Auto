@@ -441,26 +441,43 @@ public class MainActivity extends Activity{
  // versionCode, same signing certificate). Returns normally if valid.
  void verifyApk(File f)throws Exception{
   android.content.pm.PackageManager pm=getPackageManager();
+  // Some OEMs return null signingInfo for archive APKs; request the
+  // legacy signatures too so cert extraction has a fallback source.
   android.content.pm.PackageInfo pi=pm.getPackageArchiveInfo(f.getAbsolutePath(),
-   android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
+   android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+   |android.content.pm.PackageManager.GET_SIGNATURES);
   if(pi==null)throw new IOException("Not a valid APK");
   if(!Config.EXPECTED_PACKAGE.equals(pi.packageName))throw new IOException("APK package mismatch; refused");
   long code=(Build.VERSION.SDK_INT>=28)?pi.getLongVersionCode():pi.versionCode;
   if(code<=Config.VERSION_CODE)throw new IOException("APK version not newer; refused");
-  String cert=certSha256(pi);
-  if(cert==null||!cert.equalsIgnoreCase(Config.EXPECTED_CERT_SHA256))
+  if(!certMatchesPinned(pi))
    throw new IOException("APK signature mismatch; refused");
  }
- static String certSha256(android.content.pm.PackageInfo pi){
+ // Accept only if ANY signer source (contents signers, signing history,
+ // legacy signatures) hashes to the pinned cert. Fixes OEM archive-info
+ // returning null/empty signingInfo (v2.10 refused genuine v2.12 update).
+ static boolean certMatchesPinned(android.content.pm.PackageInfo pi){
+  java.util.ArrayList<android.content.pm.Signature[]> sources=new java.util.ArrayList<>();
   try{
-   android.content.pm.Signature[] sigs;
-   if(Build.VERSION.SDK_INT>=28&&pi.signingInfo!=null)sigs=pi.signingInfo.getApkContentsSigners();
-   else sigs=pi.signatures;
-   if(sigs==null||sigs.length==0)return null;
-   MessageDigest m=MessageDigest.getInstance("SHA-256");
-   byte[]d=m.digest(sigs[0].toByteArray());StringBuilder s=new StringBuilder();
-   for(byte x:d)s.append(String.format("%02x",x));return s.toString();
-  }catch(Exception e){return null;}
+   if(Build.VERSION.SDK_INT>=28&&pi.signingInfo!=null){
+    sources.add(pi.signingInfo.getApkContentsSigners());
+    sources.add(pi.signingInfo.getSigningCertificateHistory());
+   }
+  }catch(Exception ignored){}
+  sources.add(pi.signatures);
+  for(android.content.pm.Signature[] sigs:sources){
+   if(sigs==null)continue;
+   for(android.content.pm.Signature sig:sigs){
+    if(sig==null)continue;
+    try{
+     MessageDigest m=MessageDigest.getInstance("SHA-256");
+     byte[]d=m.digest(sig.toByteArray());StringBuilder b=new StringBuilder();
+     for(byte x:d)b.append(String.format("%02x",x));
+     if(b.toString().equalsIgnoreCase(Config.EXPECTED_CERT_SHA256))return true;
+    }catch(Exception ignored){}
+   }
+  }
+  return false;
  }
  String sha256(File f)throws Exception{MessageDigest m=MessageDigest.getInstance("SHA-256");try(InputStream in=new FileInputStream(f)){byte[]b=new byte[8192];int n;while((n=in.read(b))!=-1)m.update(b,0,n);}StringBuilder s=new StringBuilder();for(byte x:m.digest())s.append(String.format("%02x",x));return s.toString();}
 }

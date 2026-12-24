@@ -3,7 +3,7 @@ import java.util.*;
 public class QuizLogicTest{static int n=0;static void t(boolean b,String s){n++;if(!b)throw new AssertionError(s);}
 public static void main(String[]a){
  // version single source
- t(Config.VERSION_CODE==18,"versionCode 18");t("2.12".equals(Config.VERSION_NAME),"versionName 2.12");t(Config.UPDATE_API_URL.contains("api.github.com"),"update api url");t(Config.UPDATE_URL.endsWith("/main/version.json"),"update raw url");
+ t(Config.VERSION_CODE==19,"versionCode 19");t("2.13".equals(Config.VERSION_NAME),"versionName 2.12");t(Config.UPDATE_API_URL.contains("api.github.com"),"update api url");t(Config.UPDATE_URL.endsWith("/main/version.json"),"update raw url");
  t(QuizLogic.updateAvailable(15,14),"update newer");t(!QuizLogic.updateAvailable(15,15),"update same no");t(!QuizLogic.updateAvailable(14,15),"update older no");
  t(Config.MAX_ANSWERS==10,"max 10 answers");
  t(QuizLogic.validAnswerCount(10),"10 ok");t(QuizLogic.validAnswerCount(5),"5 ok");
