@@ -3,7 +3,7 @@ import java.util.*;
 public class QuizLogicTest{static int n=0;static void t(boolean b,String s){n++;if(!b)throw new AssertionError(s);}
 public static void main(String[]a){
  // version single source
- t(Config.VERSION_CODE==11,"versionCode 11");t("2.5".equals(Config.VERSION_NAME),"versionName 2.5");
+ t(Config.VERSION_CODE==12,"versionCode 12");t("2.6".equals(Config.VERSION_NAME),"versionName 2.6");
  t(QuizLogic.updateAvailable(11,10),"update newer");t(!QuizLogic.updateAvailable(10,10),"update same no");t(!QuizLogic.updateAvailable(9,10),"update older no");
  t(Config.MAX_ANSWERS==10,"max 10 answers");
  t(QuizLogic.validAnswerCount(10),"10 ok");t(QuizLogic.validAnswerCount(5),"5 ok");
@@ -113,6 +113,14 @@ public static void main(String[]a){
  t("Claimed \u2713".equals(QuizLogic.claimLabel(true,true)),"claimed wins over running");
  t(QuizLogic.claimEnabled(false),"enabled before claim");
  t(!QuizLogic.claimEnabled(true),"disabled after proof claim");
+ // Re-check always visible, even Claimed; only running disables it
+ t(QuizLogic.recheckVisible(false,false),"recheck visible idle");
+ t(QuizLogic.recheckVisible(false,true),"recheck visible when claimed");
+ t(QuizLogic.recheckVisible(true,true),"recheck visible running claimed");
+ t(QuizLogic.recheckEnabled(false),"recheck enabled not running");
+ t(!QuizLogic.recheckEnabled(true),"recheck disabled while running");
+ t("Re-check".equals(QuizLogic.recheckLabel(false)),"recheck label");
+ t(QuizLogic.recheckLabel(true).startsWith("Re-checking"),"rechecking label");
  t("question did not match.".equals(QuizLogic.shortFailure("Stopped: question did not match. Send debug report.")),"short failure strips stop/debug");
  t(QuizLogic.shortFailure("").contains("retry"),"short failure empty retries");
  t(QuizLogic.shortFailure("x".repeat(200)).length()<=92,"short failure one line cap");

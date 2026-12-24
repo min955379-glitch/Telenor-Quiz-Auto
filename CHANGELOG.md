@@ -1,4 +1,6 @@
 # Changelog
+## 2.6 (versionCode 12)
+- Always-visible Re-check button, even when Claimed: clears false claimed proof and reruns Free MBs + Quiz check/claim. Claimed only on real proof for both.
 ## 2.2 (versionCode 8) — Widget polish
 - Widget shows title and one fully visible Claim button only; duplicate status text removed.
 - Widget minimum/resize height and button padding fixed so the button is not clipped on small or large widgets.

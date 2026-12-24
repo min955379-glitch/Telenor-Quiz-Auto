@@ -38,6 +38,14 @@ final class Store{
   e.apply();updateWidget(c);
   if(doneToday(c)&&!wasDone)vibrate(c);}
  static boolean claimedToday(Context c,String k){return today().equals(p(c).getString(k,""));}
+ // Re-check: forget saved proof for BOTH parts (false claimed fix).
+ // Answers/manual/theme kept. Claimed shows again only on real proof.
+ static void clearClaimedProofs(Context c){
+  p(c).edit().remove("free_mbs_claimed_date").remove("quiz_claimed_date")
+   .remove("free_fail").remove("free_fail_date").remove("quiz_fail").remove("quiz_fail_date")
+   .remove("fail_reason").remove("fail_date").apply();
+  log(c,"Re-check: cleared saved claimed proof; checking Free MBs + Quiz again");
+  updateWidget(c);}
  // Claimed only when BOTH Free MBs and Quiz have proof today.
  static boolean doneToday(Context c){return claimedToday(c,"quiz_claimed_date")&&claimedToday(c,"free_mbs_claimed_date");}
  static void setPartFailure(Context c,String part,String reason){

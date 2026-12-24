@@ -8,7 +8,7 @@ public class MainActivity extends Activity{
  long lastUpdateCheck=0; String pendingApk="",pendingSha="",pendingName="";
  TextView claimInfo,answersInfo,failLine,moreChevron,updateInfo;
  LinearLayout updateCard;
- Button claimBtn;
+ Button claimBtn,recheckBtn;
  LinearLayout setupCard,moreBody;
  EditText manual;
  final Handler poll=new Handler(Looper.getMainLooper());
@@ -87,6 +87,11 @@ public class MainActivity extends Activity{
   claimBtn=btn("Claim MBs",acc,0xFF1B1F23);claimBtn.setTextSize(19);
   root.addView(claimBtn,lp(-1,dp(66),24));
   claimBtn.setOnClickListener(v->onClaimTap());
+  // Re-check: always visible, even when Claimed \u2713. Clears false
+  // claimed proof and runs Free MBs + Quiz check/claim again.
+  recheckBtn=btn("Re-check",dark?0xFF22304D:0xFFF1E8D2,text);recheckBtn.setTextSize(17);
+  root.addView(recheckBtn,lp(-1,dp(56),12));
+  recheckBtn.setOnClickListener(v->onRecheckTap());
   failLine=tv("",14,dark?0xFFF0B4A6:0xFFB3261E,false);
   failLine.setGravity(Gravity.CENTER);
   root.addView(failLine,lp(-1,-2,10));
@@ -160,6 +165,12 @@ public class MainActivity extends Activity{
   claimBtn.setEnabled(QuizLogic.claimEnabled(done));
   claimBtn.setBackground(bg(done?(dark?0xFF3A4356:0xFFD8D2C4):0xFFD9972B,20));
   claimBtn.setTextColor(done?(dark?0xFFD8D2C4:0xFF5F6B7E):0xFF1B1F23);
+  if(recheckBtn!=null){
+   recheckBtn.setVisibility(QuizLogic.recheckVisible(run,done)?View.VISIBLE:View.GONE);
+   recheckBtn.setEnabled(QuizLogic.recheckEnabled(run));
+   recheckBtn.setText(QuizLogic.recheckLabel(run));
+   recheckBtn.setAlpha(run?0.55f:1f);
+  }
   String fail=Store.failure(this);
   failLine.setText(fail);failLine.setVisibility(fail.isEmpty()?View.GONE:View.VISIBLE);
   claimInfo.setText(done?"Claimed today ✓"
@@ -191,6 +202,17 @@ public class MainActivity extends Activity{
   if(QuizAccessibilityService.instance==null){
    Store.setFailure(this,"Accessibility is starting. Tap again.");refresh();return;}
   QuizAccessibilityService.instance.beginClaim();
+  refresh();
+ }
+ void onRecheckTap(){
+  if(manual!=null)Store.p(this).edit().putString("manual",manual.getText().toString()).apply();
+  if(Store.running(this)){toast("Already checking…");refresh();return;}
+  if(!A11yCheck.reallyOn(this)){
+   refresh();toast("Turn ON Accessibility first — see setup above.");return;}
+  if(QuizAccessibilityService.instance==null){
+   Store.setFailure(this,"Accessibility is starting. Tap Re-check again.");refresh();return;}
+  // Clears false claimed proof inside beginClaim(true), then full run.
+  QuizAccessibilityService.instance.beginClaim(true);
   refresh();
  }
  void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}

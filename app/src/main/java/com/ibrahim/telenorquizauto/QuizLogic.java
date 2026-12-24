@@ -126,6 +126,11 @@ public final class QuizLogic {
   if(claimed)return "Claimed ✓";
   return running?"Claiming…":"Claim MBs"; }
  public static boolean claimEnabled(boolean claimed){ return !claimed; }
+ // Re-check is ALWAYS visible on the main screen, even when Claimed \u2713
+ // is showing, so a false claimed can be cleared and re-proved.
+ public static boolean recheckVisible(boolean running,boolean claimed){ return true; }
+ public static boolean recheckEnabled(boolean running){ return !running; }
+ public static String recheckLabel(boolean running){ return running?"Re-checking\u2026":"Re-check"; }
  public static boolean updateAvailable(int remote,int current){ return remote>current; }
  // One short failure line for the main screen / widget.
  public static String shortFailure(String s){

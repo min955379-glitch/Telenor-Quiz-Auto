@@ -5,12 +5,18 @@ public class QuizAccessibilityService extends AccessibilityService{
  // Widget/app start without opening Telenor Quiz Auto: the running
  // Accessibility service loads answers and launches My Telenor itself.
  private boolean claimStarting=false;private int launchedGeneration=-1;
- synchronized boolean beginClaim(){
+ synchronized boolean beginClaim(){return beginClaim(false);}
+ // forceRecheck=true: even if Claimed \u2713 is showing, clear saved proof
+ // for both parts and run the full Free MBs + Quiz check/claim again.
+ // Proof is cleared only after Accessibility + My Telenor checks pass.
+ synchronized boolean beginClaim(boolean forceRecheck){
   Store.migrate(this);
-  if(claimStarting||Store.doneToday(this)||Store.running(this))return false;
+  if(claimStarting||Store.running(this))return false;
+  if(!forceRecheck&&Store.doneToday(this))return false;
   if(!A11yCheck.reallyOn(this)){Store.setFailure(this,"Accessibility is OFF. Turn it ON first.");return false;}
   Intent i=getPackageManager().getLaunchIntentForPackage(Config.TELENOR_PACKAGE);
   if(i==null){Store.setFailure(this,"My Telenor app not found.");Store.log(this,"My Telenor not installed");return false;}
+  if(forceRecheck)Store.clearClaimedProofs(this);
   claimStarting=true;
   final int gen=Store.nextGeneration(this);
   // Single-launch guard: mark this generation launched BEFORE startActivity.
