@@ -1,7 +1,7 @@
 {
-  "versionCode": 10,
-  "versionName": "2.4",
-  "apkUrl": "https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/download/v2.4/TelenorQuizAuto.apk",
-  "sha256": "81867dd6992478e9b067643fc4bd81c920c02543c988f75cefa232c2ef2d3a9a",
-  "changelog": "Faster claim: Free MBs CLAIM scroll, quiz Claim Now then X, widget single launch"
+  "versionCode": 11,
+  "versionName": "2.5",
+  "apkUrl": "https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/download/v2.5/TelenorQuizAuto.apk",
+  "sha256": "081465dace09892db2da124983d3b2d606666e906190965761b1146ece447e4a",
+  "changelog": "Auto-check update on open with visible Install update banner"
 }
