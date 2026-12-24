@@ -10,8 +10,8 @@ final class Config{
  // (proven 24 Dec: v2.9 said "Already latest" right after v2.10 publish).
  // GitHub API contents is fresher (60s); checker tries it first, raw fallback.
  static final String UPDATE_API_URL="https://api.github.com/repos/min955379-glitch/Telenor-Quiz-Auto/contents/version.json?ref=main";
- static final int VERSION_CODE=19;
- static final String VERSION_NAME="2.13";
+ static final int VERSION_CODE=20;
+ static final String VERSION_NAME="2.14";
  static final int MAX_ANSWERS=10;
  // Pinned signing-cert SHA-256 (lowercase hex, no colons) for update APK
  // verification (C5). Must match the release keystore cert. If the key

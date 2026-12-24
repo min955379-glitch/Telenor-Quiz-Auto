@@ -3,7 +3,7 @@ import java.util.*;
 public class QuizLogicTest{static int n=0;static void t(boolean b,String s){n++;if(!b)throw new AssertionError(s);}
 public static void main(String[]a){
  // version single source
- t(Config.VERSION_CODE==19,"versionCode 19");t("2.13".equals(Config.VERSION_NAME),"versionName 2.12");t(Config.UPDATE_API_URL.contains("api.github.com"),"update api url");t(Config.UPDATE_URL.endsWith("/main/version.json"),"update raw url");
+ t(Config.VERSION_CODE==20,"versionCode 20");t("2.14".equals(Config.VERSION_NAME),"versionName 2.14");t(Config.UPDATE_API_URL.contains("api.github.com"),"update api url");t(Config.UPDATE_URL.endsWith("/main/version.json"),"update raw url");
  t(QuizLogic.updateAvailable(15,14),"update newer");t(!QuizLogic.updateAvailable(15,15),"update same no");t(!QuizLogic.updateAvailable(14,15),"update older no");
  t(Config.MAX_ANSWERS==10,"max 10 answers");
  t(QuizLogic.validAnswerCount(10),"10 ok");t(QuizLogic.validAnswerCount(5),"5 ok");
@@ -277,4 +277,13 @@ public static void main(String[]a){
  // H8: shorter question candidate accepted
  t("What is the national fruit of Pakistan?".equals(QuizLogic.extractQuestionCandidate(Arrays.asList("Play & Win","Guitar","What is the national fruit of Pakistan?","Next"))),"shorter question extracted");
 
+ // v2.14 regression tests
+ t(Config.VERSION_CODE==20,"v2.14 code 20");
+ t("2.14".equals(Config.VERSION_NAME),"v2.14 name");
+ t(!QuizLogic.isFreeMbsProof("Free MBs Tap Below to Claim! Reward credited"),"claimable banner blocks false proof");
+ t(!QuizLogic.isFreeMbsDone("Free MBs next reward tomorrow"),"bare next reward not proof");
+ t(QuizLogic.isFreeMbsDone("Next reward in 12:34:56"),"next reward with timer is proof");
+ t(!QuizLogic.isPopup("Play & Win 2/5 Which event came later?"),"quiz question with later not popup");
+ t("Which country should people pay visit?".equals(QuizLogic.extractQuestionCandidate(Arrays.asList("Play & Win","Which country should people pay visit?","Next"))),"question with pay word kept");
+ t(QuizLogic.closestClaimIndex(new int[]{400,600,1300},1295)==2,"closest CLAIM picks DAY 6");
  System.out.println("Tests passed: "+n);}}

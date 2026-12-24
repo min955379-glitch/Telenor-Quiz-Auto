@@ -59,11 +59,11 @@ public final class QuizLogic {
  public static boolean isFreeMbsClaimable(String s){ String a=norm(s); return a.contains("tap below to claim"); }
  public static boolean isFreeMbsDone(String s){ String a=norm(s);
   if(isFreeMbsClaimable(s))return false; // banner says claimable: NOT proof
-  boolean timer=a.matches(".*\\d+\\s*hrs.*")||a.matches(".*\\d+\\s*hr\\b.*")||a.matches(".*\\d{1,2}:\\d{2}.*")||a.matches(".*\\d+\\s*min.*");
-  return (a.contains("tomorrow s reward will be ready")&&timer)||a.contains("already availed")||a.contains("already collected")||a.contains("already claimed")||a.contains("next reward")||a.contains("reward is ready"); }
+  boolean timer=a.matches(".*\\d+\\s*hrs.*")||a.matches(".*\\d+\\s*hr\\b.*")||a.matches(".*\\b\\d{1,2} \\d{2}( \\d{2})?\\b.*")||a.matches(".*\\d+\\s*min.*"); // norm() strips ':' so HH:MM:SS arrives as "HH MM SS"
+  return (a.contains("tomorrow s reward will be ready")&&timer)||a.contains("already availed")||a.contains("already collected")||a.contains("already claimed")||((a.contains("next reward")||a.contains("reward is ready"))&&timer); }
  // Claimed is marked ONLY on a proof screen, never because a button was tapped.
  // Fixes H2: broader proof phrases.
- public static boolean isFreeMbsProof(String s){ String a=norm(s); return isFreeMbsDone(s)||a.contains("reward added")||a.contains("mbs added")||a.contains("successfully availed")||a.contains("successfully collected")||a.contains("free mbs claimed")||a.contains("mbs credited")||a.contains("reward credited")||a.contains("credited successfully")||a.contains("claimed successfully"); }
+ public static boolean isFreeMbsProof(String s){ if(isFreeMbsClaimable(s))return false; String a=norm(s); return isFreeMbsDone(s)||a.contains("reward added")||a.contains("mbs added")||a.contains("successfully availed")||a.contains("successfully collected")||a.contains("free mbs claimed")||a.contains("mbs credited")||a.contains("reward credited")||a.contains("credited successfully")||a.contains("claimed successfully"); }
  public static boolean isQuizResult(String s){ String a=norm(s);
   return (a.contains("you won")||a.contains("you win"))&&a.contains("claim now"); }
  public static boolean isRewardReceived(String s){ String a=norm(s);
@@ -148,6 +148,7 @@ public final class QuizLogic {
  // detected on Home/Quiz (ad popups there must be dismissed), but still
  // whole-word so "skipping"/"skipper" in a quiz question never match.
  public static boolean isPopup(String s){
+  if(isHomeScreen(s)||isQuizScreen(s))return false;
   String a=" "+norm(s)+" ";
   return a.contains(" not now ")||a.contains(" maybe later ")||a.contains(" skip ")||a.contains(" later ")||a.contains(" dismiss ")||a.contains(" no thanks ")||a.contains(" not interested ")||a.contains(" remind me later ");
  }
@@ -202,7 +203,7 @@ public final class QuizLogic {
  public static String extractQuestionCandidate(List<String> texts){
   String best="",bestQ="";
   for(String t:texts){ if(t==null)continue; String s=t.trim(); if(s.length()<12)continue;
-   if(isForbidden(s)||isBlocked(s))continue; String a=norm(s);
+   if(isBlocked(s))continue; String a=norm(s);
    if(a.split(" ").length<4)continue;
    if(s.contains("?")&&s.length()>bestQ.length())bestQ=s;
    if(s.length()>best.length())best=s; }

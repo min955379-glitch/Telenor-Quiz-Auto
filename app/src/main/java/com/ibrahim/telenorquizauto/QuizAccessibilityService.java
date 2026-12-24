@@ -121,6 +121,7 @@ public class QuizAccessibilityService extends AccessibilityService{
  private void process(){
   if(inProcess)return;inProcess=true; // Fixes M2
   AccessibilityNodeInfo root=null;
+  List<AccessibilityNodeInfo> owned=new ArrayList<>(); // Fixes C3: recycle in finally
   try{
   if(!Store.active(this))return;
   long started=Store.safeLong(this,"started",0),now=System.currentTimeMillis();
@@ -149,7 +150,7 @@ public class QuizAccessibilityService extends AccessibilityService{
    return;
   }
   wrongPkgSince=0;
-  List<AccessibilityNodeInfo> owned=new ArrayList<>(); // Fixes C3: track for recycle
+  // owned list declared outside try so early returns recycle cleanly
   List<AccessibilityNodeInfo> nodes=new ArrayList<>();collect(root,nodes,owned);
   List<String> texts=new ArrayList<>();StringBuilder all=new StringBuilder();
   for(AccessibilityNodeInfo n:nodes){String t=text(n);texts.add(t);if(!t.isEmpty())all.append(t).append(" | ");}
@@ -238,9 +239,8 @@ public class QuizAccessibilityService extends AccessibilityService{
   if(stage<=1){freeStage(nodes,root,screen,stage);return;}
   if(stage==2){playStage(nodes,root,screen,texts,low);return;}
   quizStage(nodes,root,screen,texts,now);
-  // Fixes C3: recycle every node we collected (root recycled in finally).
-  for(AccessibilityNodeInfo n:owned){try{n.recycle();}catch(Exception ignored){}}
   }finally{
+   for(AccessibilityNodeInfo n:owned){try{n.recycle();}catch(Exception ignored){}}
    if(root!=null){try{root.recycle();}catch(Exception ignored){}}
    inProcess=false;
   }
@@ -316,10 +316,10 @@ public class QuizAccessibilityService extends AccessibilityService{
     else if(freeClaimTried==1){tapped=tapSafeNode(claimNode,root,false,true);method="action-click";}
     else if(freeClaimTried==2&&dayCenterY>0&&QuizLogic.isFreeMbsClaimable(screen)){tapped=tapFreeClaimRowCoords(root,dayCenterY);method="row-right-coords";}
     else{tapped=tapGestureSafe(claimNode,root,true);method="gesture-retry";}
-    if(!tapped&&QuizLogic.isFreeMbsClaimable(screen)){tapped=dispatchTapAt(cr.centerX(),cr.centerY(),"free-claim-direct");method="direct-center";}
-    if(tapped){mark(3000);freeClaimTried++;Store.log(this,"Free MBs: "+method+" DAY "+todayDay+" ["+cr.left+","+cr.top+","+cr.right+","+cr.bottom+"] (try "+freeClaimTried+"/4)");return;}
+    if(!tapped&&!QuizLogic.isFreeMbsProof(screen)){tapped=dispatchTapAt(cr.centerX(),cr.centerY(),"free-claim-direct");method="direct-center";}
+    if(tapped){mark(3000);freeClaimTried++;Store.log(this,"Free MBs: "+method+" DAY "+todayDay+" en="+claimNode.isEnabled()+" click="+claimNode.isClickable()+" ["+cr.left+","+cr.top+","+cr.right+","+cr.bottom+"] (try "+freeClaimTried+"/4)");return;}
    }
-   if(dayCenterY>0&&QuizLogic.isFreeMbsClaimable(screen)&&tapFreeClaimRowCoords(root,dayCenterY)){
+   if(dayCenterY>0&&!QuizLogic.isFreeMbsProof(screen)&&tapFreeClaimRowCoords(root,dayCenterY)){
     mark(3000);freeClaimTried++;Store.log(this,"Free MBs: tapped right-side CLAIM area DAY "+todayDay+" y="+dayCenterY+" (try "+freeClaimTried+"/4)");return;}
    if(freeClaimTried>0)return;
    if(scrolls<6&&stuckScrolls<2){scrolls++;scrollDirectional(root,screen);mark(600);Store.log(this,"Free MBs: scrolling to CLAIM ("+scrolls+")");return;}
@@ -525,8 +525,7 @@ public class QuizAccessibilityService extends AccessibilityService{
   if(!isNodeEnabled(n))return false;
   AccessibilityNodeInfo cur=n;
   for(int i=0;i<5&&cur!=null;i++){if(cur.isClickable()&&cur.isEnabled()&&cur.performAction(AccessibilityNodeInfo.ACTION_CLICK))return true;cur=copyParent(cur);}
-  Path path=new Path();path.moveTo(r.centerX(),r.centerY());
-  return dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(path,0,80)).build(),null,null);
+  return dispatchTapAt(r.centerX(),r.centerY(),correct);
  }
  // --- Back with verification + escalation ---
  private void initiateBack(String screen,String why){
@@ -558,7 +557,7 @@ public class QuizAccessibilityService extends AccessibilityService{
     goHomeFinish("Done. Free MBs only. Back to mobile home.");
    else{Store.setPartFailure(this,"free",failMsg);goHomeFinish(failMsg);}
    return;}
-  backToPlay(screen);}
+  backToPlay(screen,failMsg);}
  // Free MBs tile give-up on Home. ALL: existing route (stage 2, still on
  // Home, Play & Win next). FREE-only: record Free failure, home + stop.
  // Fixes H26: ALL mode also records Free failure for debug visibility.
@@ -573,8 +572,8 @@ public class QuizAccessibilityService extends AccessibilityService{
    if(!Store.claimedToday(this,"quiz_claimed_date"))Store.setPartFailure(this,"quiz",msg);
    goHomeFinish(msg);return;}
   finish(msg);}
- private void backToPlay(String screen){
-  if(Store.claimedToday(this,"quiz_claimed_date")){finish(Store.doneToday(this)?"Done.":"Quiz claimed, Free MBs failed. Tap to retry Free MBs.");return;}
+ private void backToPlay(String screen,String failMsg){
+  if(Store.claimedToday(this,"quiz_claimed_date")){finish(Store.doneToday(this)?"Done.":(failMsg==null||failMsg.isEmpty()?"Free MBs not proved.":failMsg));return;}
   Store.setStage(this,2);initiateBack(screen,"Back to home for Play & Win");}
  private void afterQuizProof(String screen){
   int mode=Store.runMode(this);
@@ -620,10 +619,13 @@ public class QuizAccessibilityService extends AccessibilityService{
   // retryable failure with one short reason shown in app + widget.
   // Fixes M44: partial-success messages keep the original reason appended.
   if(free&&quiz)Store.setActive(this,false);
-  else if(quiz&&!free)
-   Store.setFailure(this,"Quiz claimed, Free MBs failed ("+QuizLogic.shortFailure(s)+"). Tap to retry Free MBs.");
-  else if(free&&!quiz)
-   Store.setFailure(this,"Free MBs claimed, Quiz failed ("+QuizLogic.shortFailure(s)+"). Tap to retry Quiz.");
+  else if(quiz&&!free){
+   String fs=s==null?"":s.trim();
+   Store.setFailure(this,fs.toLowerCase(java.util.Locale.ROOT).startsWith("quiz claimed, free mbs failed")?fs:"Quiz claimed, Free MBs failed ("+QuizLogic.shortFailure(fs)+"). Tap to retry Free MBs.");
+  }else if(free&&!quiz){
+   String fs=s==null?"":s.trim();
+   Store.setFailure(this,fs.toLowerCase(java.util.Locale.ROOT).startsWith("free mbs claimed, quiz failed")?fs:"Free MBs claimed, Quiz failed ("+QuizLogic.shortFailure(fs)+"). Tap to retry Quiz.");
+  }
   else Store.setFailure(this,s);
   Store.log(this,s);toast((free&&quiz)?"Claimed ✓":QuizLogic.shortFailure(s));}
  private void mark(long wait){lastTap=System.currentTimeMillis();nextAllowed=lastTap+wait;lastProgressAt=lastTap;}
@@ -713,12 +715,13 @@ public class QuizAccessibilityService extends AccessibilityService{
  // Fixes M5: deeper parent walk (5 -> 10).
  private boolean isNodeEnabled(AccessibilityNodeInfo n){
   if(n==null||!n.isEnabled())return false;
+  if(n.isClickable())return true;
   AccessibilityNodeInfo cur=n.getParent();
   try{
-  for(int i=0;i<10&&cur!=null;i++){
-   if(cur.isClickable()&&!cur.isEnabled())return false;
+  for(int i=0;i<6&&cur!=null;i++){
+   if(cur.isClickable()){boolean en=cur.isEnabled();try{cur.recycle();}catch(Exception ignored){}return en;}
    AccessibilityNodeInfo next=cur.getParent();
-   if(cur!=n)try{cur.recycle();}catch(Exception ignored){}
+   try{cur.recycle();}catch(Exception ignored){}
    cur=next;
   }
   }catch(Exception ignored){}
@@ -730,18 +733,23 @@ public class QuizAccessibilityService extends AccessibilityService{
   if(QuizLogic.isAdClaimNow(t)&&!allowClaimNow)return false;
   if(QuizLogic.isForbidden(t)&&!(allowClaimNow&&QuizLogic.labelEquals(t,"claim now")))return false;
   if(!isNodeEnabled(n))return false;
+  Rect nr=new Rect();n.getBoundsInScreen(nr);
+  if(nr.width()<=0||nr.height()<=0)return false;
   AccessibilityNodeInfo cur=n;
   List<AccessibilityNodeInfo> walked=new ArrayList<>();
   boolean ok=false;
   for(int i=0;i<5&&cur!=null;i++){
    if(cur!=n)walked.add(cur);
-   if(cur.isClickable()&&cur.isEnabled()&&cur.performAction(AccessibilityNodeInfo.ACTION_CLICK)){ok=true;break;}
+   if(cur.isClickable()&&cur.isEnabled()){
+    Rect pr=new Rect();cur.getBoundsInScreen(pr);
+    boolean sameBtn=(cur==n)||(pr.width()<=Math.max(nr.width()*2,nr.width()+140)&&pr.height()<=Math.max(nr.height()*3,nr.height()+120));
+    if(sameBtn&&cur.performAction(AccessibilityNodeInfo.ACTION_CLICK)){ok=true;}
+    break;
+   }
    cur=cur.getParent();
   }
   for(AccessibilityNodeInfo w:walked){try{w.recycle();}catch(Exception ignored){}}
   if(ok)return true;
-  Rect r=new Rect();n.getBoundsInScreen(r);if(r.width()<=0||r.height()<=0)return false;
-  Path path=new Path();path.moveTo(r.centerX(),r.centerY());
-  return dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(path,0,80)).build(),null,null);
+  return dispatchTapAt(nr.centerX(),nr.centerY(),t);
  }
 }

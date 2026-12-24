@@ -441,21 +441,28 @@ public class MainActivity extends Activity{
  // versionCode, same signing certificate). Returns normally if valid.
  void verifyApk(File f)throws Exception{
   android.content.pm.PackageManager pm=getPackageManager();
-  // Some OEMs return null signingInfo for archive APKs; request the
-  // legacy signatures too so cert extraction has a fallback source.
-  android.content.pm.PackageInfo pi=pm.getPackageArchiveInfo(f.getAbsolutePath(),
-   android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
-   |android.content.pm.PackageManager.GET_SIGNATURES);
+  String path=f.getAbsolutePath();
+  android.content.pm.PackageInfo pi=pm.getPackageArchiveInfo(path,
+   Build.VERSION.SDK_INT>=28
+    ?android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+    :android.content.pm.PackageManager.GET_SIGNATURES);
   if(pi==null)throw new IOException("Not a valid APK");
   if(!Config.EXPECTED_PACKAGE.equals(pi.packageName))throw new IOException("APK package mismatch; refused");
   long code=(Build.VERSION.SDK_INT>=28)?pi.getLongVersionCode():pi.versionCode;
   if(code<=Config.VERSION_CODE)throw new IOException("APK version not newer; refused");
-  if(!certMatchesPinned(pi))
-   throw new IOException("APK signature mismatch; refused");
+  if(certMatchesPinned(pi))return;
+  // Separate legacy GET_SIGNATURES query for OEMs where API 28+ archive
+  // info returns null/empty signingInfo or drops signatures when combined.
+  android.content.pm.PackageInfo piLegacy=pm.getPackageArchiveInfo(path,
+   android.content.pm.PackageManager.GET_SIGNATURES);
+  if(piLegacy!=null&&certMatchesPinned(piLegacy))return;
+  String got=firstCertSha256(pi);
+  if(got.isEmpty()&&piLegacy!=null)got=firstCertSha256(piLegacy);
+  Store.log(this,"Update cert mismatch: got="+(got.isEmpty()?"none":got)+" expected="+Config.EXPECTED_CERT_SHA256);
+  throw new IOException("APK signature mismatch; refused");
  }
  // Accept only if ANY signer source (contents signers, signing history,
- // legacy signatures) hashes to the pinned cert. Fixes OEM archive-info
- // returning null/empty signingInfo (v2.10 refused genuine v2.12 update).
+ // legacy signatures) hashes to the pinned cert.
  static boolean certMatchesPinned(android.content.pm.PackageInfo pi){
   java.util.ArrayList<android.content.pm.Signature[]> sources=new java.util.ArrayList<>();
   try{
@@ -469,15 +476,29 @@ public class MainActivity extends Activity{
    if(sigs==null)continue;
    for(android.content.pm.Signature sig:sigs){
     if(sig==null)continue;
-    try{
-     MessageDigest m=MessageDigest.getInstance("SHA-256");
-     byte[]d=m.digest(sig.toByteArray());StringBuilder b=new StringBuilder();
-     for(byte x:d)b.append(String.format("%02x",x));
-     if(b.toString().equalsIgnoreCase(Config.EXPECTED_CERT_SHA256))return true;
-    }catch(Exception ignored){}
+    String h=sigSha256(sig);
+    if(!h.isEmpty()&&h.equalsIgnoreCase(Config.EXPECTED_CERT_SHA256))return true;
    }
   }
   return false;
+ }
+ static String firstCertSha256(android.content.pm.PackageInfo pi){
+  try{
+   if(Build.VERSION.SDK_INT>=28&&pi.signingInfo!=null){
+    android.content.pm.Signature[] s=pi.signingInfo.getApkContentsSigners();
+    if(s!=null&&s.length>0&&s[0]!=null)return sigSha256(s[0]);
+   }
+  }catch(Exception ignored){}
+  if(pi.signatures!=null&&pi.signatures.length>0&&pi.signatures[0]!=null)return sigSha256(pi.signatures[0]);
+  return "";
+ }
+ static String sigSha256(android.content.pm.Signature sig){
+  try{
+   MessageDigest m=MessageDigest.getInstance("SHA-256");
+   byte[]d=m.digest(sig.toByteArray());StringBuilder b=new StringBuilder();
+   for(byte x:d)b.append(String.format("%02x",x));
+   return b.toString();
+  }catch(Exception ignored){return "";}
  }
  String sha256(File f)throws Exception{MessageDigest m=MessageDigest.getInstance("SHA-256");try(InputStream in=new FileInputStream(f)){byte[]b=new byte[8192];int n;while((n=in.read(b))!=-1)m.update(b,0,n);}StringBuilder s=new StringBuilder();for(byte x:m.digest())s.append(String.format("%02x",x));return s.toString();}
 }

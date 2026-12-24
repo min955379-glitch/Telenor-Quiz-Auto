@@ -1,3 +1,6 @@
+## 2.14 (versionCode 20)
+- Gemini full-review fix: Free MBs proof stricter (claimable banner never proof, bare "next reward" needs timer), quiz question with "later"/"pay" no longer popup/forbidden-filtered, CLAIM tap hardening (node recycle in finally, enabled/clickable handling, same-button action-click guard, micro-stroke gesture fallback, failure reason kept), update checker separate legacy GET_SIGNATURES query + cert-mismatch debug log. Same package/key; answers.json/version.json untouched. Real-phone test pending.
+
 ## 2.13 (versionCode 19)
 - Update signature-check fix: some phones returned no signing info for the downloaded APK, so genuine updates were refused as "signature mismatch". Checker now tries contents signers, signing history and legacy signatures against the same pinned cert. Same package/key; install over old version, no uninstall.
 
