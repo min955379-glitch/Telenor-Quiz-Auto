@@ -3,7 +3,7 @@ import java.util.*;
 public class QuizLogicTest{static int n=0;static void t(boolean b,String s){n++;if(!b)throw new AssertionError(s);}
 public static void main(String[]a){
  // version single source
- t(Config.VERSION_CODE==20,"versionCode 20");t("2.14".equals(Config.VERSION_NAME),"versionName 2.14");t(Config.UPDATE_API_URL.contains("api.github.com"),"update api url");t(Config.UPDATE_URL.endsWith("/main/version.json"),"update raw url");
+ t(Config.VERSION_CODE==21,"versionCode 21");t("2.15".equals(Config.VERSION_NAME),"versionName 2.15");t(Config.UPDATE_API_URL.contains("api.github.com"),"update api url");t(Config.UPDATE_URL.endsWith("/main/version.json"),"update raw url");
  t(QuizLogic.updateAvailable(15,14),"update newer");t(!QuizLogic.updateAvailable(15,15),"update same no");t(!QuizLogic.updateAvailable(14,15),"update older no");
  t(Config.MAX_ANSWERS==10,"max 10 answers");
  t(QuizLogic.validAnswerCount(10),"10 ok");t(QuizLogic.validAnswerCount(5),"5 ok");
@@ -278,12 +278,23 @@ public static void main(String[]a){
  t("What is the national fruit of Pakistan?".equals(QuizLogic.extractQuestionCandidate(Arrays.asList("Play & Win","Guitar","What is the national fruit of Pakistan?","Next"))),"shorter question extracted");
 
  // v2.14 regression tests
- t(Config.VERSION_CODE==20,"v2.14 code 20");
- t("2.14".equals(Config.VERSION_NAME),"v2.14 name");
+ t(Config.VERSION_CODE==21,"v2.15 code 21");
+ t("2.15".equals(Config.VERSION_NAME),"v2.15 name");
  t(!QuizLogic.isFreeMbsProof("Free MBs Tap Below to Claim! Reward credited"),"claimable banner blocks false proof");
  t(!QuizLogic.isFreeMbsDone("Free MBs next reward tomorrow"),"bare next reward not proof");
  t(QuizLogic.isFreeMbsDone("Next reward in 12:34:56"),"next reward with timer is proof");
  t(!QuizLogic.isPopup("Play & Win 2/5 Which event came later?"),"quiz question with later not popup");
  t("Which country should people pay visit?".equals(QuizLogic.extractQuestionCandidate(Arrays.asList("Play & Win","Which country should people pay visit?","Next"))),"question with pay word kept");
  t(QuizLogic.closestClaimIndex(new int[]{400,600,1300},1295)==2,"closest CLAIM picks DAY 6");
+ // v2.15 Free MBs Congratulations popup + dynamic day/amount tests
+ t(QuizLogic.isFreeMbsCongratsPopup("Free MBs Tap Below to Claim! Congratulations Come back tomorrow to earn Bigger Rewards Today's Reward 150 MBs Internet MBs OK"),"congrats popup proof even with dimmed Tap Below banner");
+ t(QuizLogic.isFreeMbsProof("Free MBs Tap Below to Claim! Congratulations Come back tomorrow to earn Bigger Rewards Today's Reward 25 MBs Internet MBs OK"),"congrats popup proof for 25 MBs");
+ t(QuizLogic.isFreeMbsCongratsPopup("Congratulations Today's Reward 250 MBs Internet MBs OK"),"congrats popup proof for 250 MBs");
+ t(QuizLogic.isFreeMbsScreen("Congratulations Come back tomorrow to earn Bigger Rewards Today's Reward 80 MBs OK"),"congrats popup recognized as Free MBs screen");
+ t(!QuizLogic.isFreeMbsCongratsPopup("Free MBs Tap Below to Claim! DAY 6 150 MBs CLAIM"),"claimable screen is not congrats popup");
+ t(QuizLogic.isOkButton("OK"),"OK button matched");
+ t(QuizLogic.isOkButton("OK OK"),"doubled OK button matched");
+ t(QuizLogic.todayFreeDay(Arrays.asList("DAY 1","25 MBs","DAY 2","50 MBs"))==1,"dynamic day 1 (25 MBs)");
+ t(QuizLogic.todayFreeDay(Arrays.asList("DAY 1","25 MBs | Availed","DAY 2","50 MBs | Availed","DAY 3","80 MBs"))==3,"dynamic day 3 (80 MBs)");
+ t(QuizLogic.todayFreeDay(Arrays.asList("DAY 1","25 MBs | Availed","DAY 2","50 MBs | Availed","DAY 3","80 MBs | Availed","DAY 4","100 MBs | Availed","DAY 5","125 MBs | Availed","DAY 6","150 MBs | Availed","DAY 7","250 MBs"))==7,"dynamic day 7 (250 MBs)");
  System.out.println("Tests passed: "+n);}}

@@ -76,7 +76,8 @@ public class QuizAccessibilityService extends AccessibilityService{
  private int answered=0,scrolls=0,stuckScrolls=0,freeClaimTried=0,homeBacks=0,homeTaps=0,noProgressRetries=0,quizClaimTried=0,closeXTried=0,lastStage=99;
  private final Set<Integer> usedAnswers=new HashSet<>();
  private String lastScreen="",lastQuestionNorm="",scrollFromHash="";
- private boolean awaitingNext=false,loopRunning=false,orderFallbackLogged=false,pendingQuizClose=false,scrollUpMode=false,scrollFlipped=false;
+ private boolean awaitingNext=false,loopRunning=false,orderFallbackLogged=false,pendingQuizClose=false,pendingFreeOkClose=false,scrollUpMode=false,scrollFlipped=false;
+ private int freeOkTried=0;
  // Pending Back verification: 0 none, 1 Back sent, 2 back-arrow tapped,
  // 3 Home tab tapped. Escalates only if the screen did not change.
  private int backStep=0; private String backFromHash="";
@@ -109,7 +110,7 @@ public class QuizAccessibilityService extends AccessibilityService{
   if(!csv.isEmpty())for(String p:csv.split(",")){try{usedAnswers.add(Integer.parseInt(p.trim()));}catch(Exception ignored){}}
   scrolls=0;stuckScrolls=0;freeClaimTried=0;homeBacks=0;
   homeTaps=0;noProgressRetries=0;quizClaimTried=0;closeXTried=0;awaitingNext=false;
-  orderFallbackLogged=false;pendingQuizClose=false;scrollUpMode=false;scrollFlipped=false;
+  orderFallbackLogged=false;pendingQuizClose=false;pendingFreeOkClose=false;freeOkTried=0;scrollUpMode=false;scrollFlipped=false;
   lastQuestionNorm="";backStep=0;unsureSince=0;wrongPkgSince=0;answersWaitSince=0;
   lastTap=0;nextAllowed=0;stageSince=System.currentTimeMillis();lastProgressAt=stageSince;lastStage=99;
  }
@@ -163,6 +164,8 @@ public class QuizAccessibilityService extends AccessibilityService{
   // During home recovery (stage < 0), let homeRecovery evaluate HOME_GRACE_MS
   // even on splash/loading screens so a stuck splash still finishes cleanly.
   if(QuizLogic.isLoading(screen)&&stage>=0){lastProgressAt=now;return;}
+  if(QuizLogic.isFreeMbsCongratsPopup(screen)&&Store.runMode(this)!=QuizLogic.MODE_QUIZ&&stage<=1){
+   freeStage(nodes,root,screen,stage);return;}
   if(QuizLogic.isPopup(screen)){
    for(AccessibilityNodeInfo n:nodes){String t=text(n),a=QuizLogic.cleanLabel(t);
     if((a.equals("not now")||a.equals("maybe later")||a.equals("skip")||a.equals("close")||a.equals("later")||a.equals("dismiss")||t.trim().equals("×")||t.trim().equals("✕"))&&tapSafeNode(n,root,false)){mark(1500);Store.log(this,"Closed popup");return;}}
@@ -296,6 +299,33 @@ public class QuizAccessibilityService extends AccessibilityService{
   lastProgressAt=System.currentTimeMillis();
  }
  private void freeStage(List<AccessibilityNodeInfo> nodes,AccessibilityNodeInfo root,String screen,int stage){
+  // After tapping OK on the Congratulations popup, proceed immediately to
+  // Back -> Home -> Play & Win (or mobile home in FREE-only mode).
+  if(pendingFreeOkClose&&!QuizLogic.isFreeMbsCongratsPopup(screen)){
+   pendingFreeOkClose=false;
+   Store.log(this,"Free MBs: Congratulations popup closed; continuing");
+   freeDone(screen,null);
+   return;
+  }
+  if(QuizLogic.isFreeMbsCongratsPopup(screen)){
+   Store.setStage(this,1);
+   Store.markClaimed(this,"free_mbs_claimed_date");
+   if(freeOkTried<3){
+    if(tapPopupOkOrClose(nodes,root)){
+     freeOkTried++;pendingFreeOkClose=true;mark(900);
+     Store.log(this,"Free MBs: claimed (Congratulations popup), tapped OK/close ("+freeOkTried+"/3)");
+     return;
+    }
+    freeOkTried++;mark(600);
+    Store.log(this,"Free MBs: Congratulations popup visible, OK button not tapped yet ("+freeOkTried+"/3)");
+    return;
+   }
+   pendingFreeOkClose=false;
+   Store.log(this,"Free MBs: claimed (Congratulations popup), moving on");
+   toast("Free MBs claimed ✓");
+   freeDone(screen,null);
+   return;
+  }
   if(QuizLogic.isFreeMbsScreen(screen)){
    Store.setStage(this,1);
    if(QuizLogic.isFreeMbsProof(screen)){Store.markClaimed(this,"free_mbs_claimed_date");Store.log(this,"Free MBs already claimed (proof screen)");toast("Free MBs already claimed");freeDone(screen,null);return;}
@@ -365,6 +395,21 @@ public class QuizAccessibilityService extends AccessibilityService{
   if(!QuizLogic.tileSafe(dayCenterY-20,dayCenterY+20,rb.height(),bottomBarTop(root)))return false;
   if(QuizLogic.isHeaderPosition(dayCenterY-20,dayCenterY+20,rb.height()))return false;
   return dispatchTapAt((int)(rb.width()*0.86f),dayCenterY,"free-row"); }
+ // Tap the OK button inside the Free MBs "Congratulations" popup (works
+ // regardless of day/position/amount), falling back to direct center tap
+ // or top-right X close icon.
+ private boolean tapPopupOkOrClose(List<AccessibilityNodeInfo> nodes,AccessibilityNodeInfo root){
+  for(AccessibilityNodeInfo n:nodes){
+   String t=text(n);
+   if(QuizLogic.isOkButton(t)&&!QuizLogic.isForbidden(t)){
+    Rect r=new Rect();n.getBoundsInScreen(r);
+    if(r.width()<=0||r.height()<=0)continue;
+    if(tapSafeNode(n,root,false))return true;
+    if(dispatchTapAt(r.centerX(),r.centerY(),"free-congrats-ok"))return true;
+   }
+  }
+  return tapCloseX(nodes,root);
+ }
  private boolean tapGestureSafe(AccessibilityNodeInfo n,AccessibilityNodeInfo root,boolean allowClaimNow){
   String t=text(n);
   if(QuizLogic.isForbidden(t)&&!(allowClaimNow&&QuizLogic.labelEquals(t,"claim now")))return false;

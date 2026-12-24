@@ -63,7 +63,26 @@ public final class QuizLogic {
   return (a.contains("tomorrow s reward will be ready")&&timer)||a.contains("already availed")||a.contains("already collected")||a.contains("already claimed")||((a.contains("next reward")||a.contains("reward is ready"))&&timer); }
  // Claimed is marked ONLY on a proof screen, never because a button was tapped.
  // Fixes H2: broader proof phrases.
- public static boolean isFreeMbsProof(String s){ if(isFreeMbsClaimable(s))return false; String a=norm(s); return isFreeMbsDone(s)||a.contains("reward added")||a.contains("mbs added")||a.contains("successfully availed")||a.contains("successfully collected")||a.contains("free mbs claimed")||a.contains("mbs credited")||a.contains("reward credited")||a.contains("credited successfully")||a.contains("claimed successfully"); }
+ // Real Free MBs "Congratulations" reward popup seen on phone:
+ // "Congratulations / Come back tomorrow to earn Bigger Rewards / Today's Reward / N MBs / OK".
+ // Works for ANY day/position/MBs amount (25/50/80/100/125/150/250/etc.) and
+ // fires even though the dimmed Free MBs screen behind it still says "Tap Below to Claim!".
+ public static boolean isFreeMbsCongratsPopup(String s){
+  String a=norm(s);
+  if(!a.contains("congratulations"))return false;
+  return a.contains("come back tomorrow to earn")||a.contains("bigger rewards")
+   ||a.contains("today s reward")||a.contains("todays reward");
+ }
+ public static boolean isOkButton(String s){
+  String a=cleanLabel(s);
+  return a.equals("ok")||a.equals("okay")||a.equals("got it")||a.equals("done");
+ }
+ public static boolean isFreeMbsProof(String s){
+  if(isFreeMbsCongratsPopup(s))return true;
+  if(isFreeMbsClaimable(s))return false;
+  String a=norm(s);
+  return isFreeMbsDone(s)||a.contains("reward added")||a.contains("mbs added")||a.contains("successfully availed")||a.contains("successfully collected")||a.contains("free mbs claimed")||a.contains("mbs credited")||a.contains("reward credited")||a.contains("credited successfully")||a.contains("claimed successfully");
+ }
  public static boolean isQuizResult(String s){ String a=norm(s);
   return (a.contains("you won")||a.contains("you win"))&&a.contains("claim now"); }
  public static boolean isRewardReceived(String s){ String a=norm(s);
@@ -74,7 +93,7 @@ public final class QuizLogic {
   if(isQuizResult(s))return false; // must tap Claim Now first
   return a.contains("reward added")||a.contains("mbs added")||a.contains("prize added")||a.contains("mbs credited")||a.contains("reward credited")||a.contains("prize credited"); }
  // Fixes H1: broader Free MBs screen detection.
- public static boolean isFreeMbsScreen(String s){ String a=norm(s); return (a.contains("free mbs")||a.contains("free mb")||a.contains("daily free")||a.contains("free data")||a.contains("free internet"))&&(a.matches(".*\\bday [0-9].*")||a.contains("availed")||a.contains("reward will be")||a.contains("internet mbs")||a.contains("tap below to claim")||a.contains("tomorrow s reward")); }
+ public static boolean isFreeMbsScreen(String s){ if(isFreeMbsCongratsPopup(s))return true; String a=norm(s); return (a.contains("free mbs")||a.contains("free mb")||a.contains("daily free")||a.contains("free data")||a.contains("free internet"))&&(a.matches(".*\\bday [0-9].*")||a.contains("availed")||a.contains("reward will be")||a.contains("internet mbs")||a.contains("tap below to claim")||a.contains("tomorrow s reward")); }
  // Real Play & Win quiz / entry / result screen (not Home).
  // Fixes H1: also accept "daily quiz"/"quiz" context.
  public static boolean isQuizScreen(String s){
