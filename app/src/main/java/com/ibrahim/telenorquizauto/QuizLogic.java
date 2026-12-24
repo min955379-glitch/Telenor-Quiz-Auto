@@ -3,6 +3,15 @@ import java.util.*;
 import java.util.regex.*;
 public final class QuizLogic {
  public static String norm(String s){ if(s==null)return ""; return s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9 ]"," ").replaceAll("\\s+"," ").trim(); }
+ // Node text() joins getText + contentDescription; when both carry the
+ // same label it arrives doubled ("Free MBs Free MBs", "CLAIM CLAIM").
+ // Collapse an exactly doubled label so exact-match checks still work.
+ public static String cleanLabel(String s){String a=norm(s);String[] w=a.split(" ");
+  if(w.length>=2&&w.length%2==0){int h=w.length/2;boolean same=true;
+   for(int i=0;i<h;i++)if(!w[i].equals(w[i+h]))same=false;
+   if(same)return String.join(" ",java.util.Arrays.copyOf(w,h));}
+  return a;}
+ public static boolean labelEquals(String s,String target){return cleanLabel(s).equals(norm(target));}
  public static boolean textMatch(String node,String target){ String a=norm(node),b=norm(target); if(a.isEmpty()||b.isEmpty())return false; if(a.equals(b))return true; if(b.length()>=4&&(a.contains(b)||b.contains(a)))return true; return false; }
  public static double similarity(String a,String b){ Set<String>x=new HashSet<>(Arrays.asList(norm(a).split(" "))),y=new HashSet<>(Arrays.asList(norm(b).split(" "))); x.remove("");y.remove(""); if(x.isEmpty()||y.isEmpty())return 0; int n=0; for(String w:x)if(y.contains(w))n++; return (double)n/Math.max(x.size(),y.size()); }
  public static boolean isBlocked(String s){ String a=norm(s); String[] b={"enter otp","otp code","captcha","verify you are human","enter password","pin code","login to continue"}; for(String w:b)if(a.contains(w))return true; return false; }
@@ -11,7 +20,7 @@ public final class QuizLogic {
  // (context check below); tap() enforces the same rule.
  public static boolean isAdClaimNow(String s){ return norm(s).contains("claim now"); }
  public static boolean claimNowAllowed(String label,String screen,boolean quizAnsweredAll){
-  if(!norm(label).equals("claim now"))return false;
+  if(!labelEquals(label,"claim now"))return false;
   if(isFreeMbsScreen(screen)&&!isFreeMbsProof(screen))return true;
   return quizAnsweredAll&&(norm(screen).contains("claim now"));
  }
@@ -33,7 +42,7 @@ public final class QuizLogic {
   if(isQuizResult(s))return false; // must tap Claim Now first
   return a.contains("reward added")||a.contains("mbs added")||a.contains("prize added"); }
  public static boolean isFreeMbsScreen(String s){ String a=norm(s); return a.contains("free mbs")&&(a.matches(".*day [0-9].*")||a.contains("availed")||a.contains("reward will be")||a.contains("internet mbs")); }
- public static boolean isClaimButton(String s){ String a=norm(s); if(isForbidden(s))return false; return a.equals("claim")||a.equals("collect")||a.equals("avail")||a.equals("claim reward")||a.equals("collect reward")||a.equals("get reward")||a.equals("collect now"); }
+ public static boolean isClaimButton(String s){ String a=cleanLabel(s); if(isForbidden(s))return false; return a.equals("claim")||a.equals("collect")||a.equals("avail")||a.equals("claim reward")||a.equals("collect reward")||a.equals("get reward")||a.equals("collect now"); }
  // Free MBs day rows from screenshots: "DAY n" + "NN MBs" (+ "| Availed").
  // Today's candidate is the lowest day not availed; the page title
  // "Free MBs" is never a candidate. Returns day number or -1.
@@ -45,8 +54,28 @@ public final class QuizLogic {
     if(a.contains("availed")||a.contains("collected"))availed.add(d);}
    if(!found&&last>0&&(a.contains("availed")||a.contains("collected")))availed.add(last);}
   for(int d:days)if(!availed.contains(d))return d;return -1; }
- public static boolean isTitleOnly(String s){String a=norm(s);return a.equals("free mbs")||a.equals("play win")||a.equals("home");}
- public static boolean isLoading(String s){String a=norm(s);return a.isEmpty()||a.contains("please wait")||a.equals("loading")||a.contains("loading please");}
+ public static boolean isTitleOnly(String s){String a=cleanLabel(s);return a.equals("free mbs")||a.equals("play win")||a.equals("home");}
+ // Splash + partial-load screens seen on real phone 2026-12-24 video:
+ // "Ufone Telenor / Ab Aik Network" splash, then "Loading..." over a
+ // half-drawn Home. Neither is Home yet and neither may finish the run.
+ public static boolean isLoading(String s){String a=norm(s);
+  if(a.isEmpty())return true;
+  if(a.contains("please wait"))return true;
+  if((" "+a+" ").contains(" loading "))return true;
+  if(a.contains("ufone telenor")||a.contains("ab aik network"))return true;
+  return false;}
+ // Home-recovery decision. WAIT=0 splash/loading/transition, keep waiting;
+ // GO=1 Home reached; TAP_HOME=2 bottom nav present, tap Home tab;
+ // FINISH=3 only after a long grace with no Home. Never finish instantly
+ // on an unknown screen: that was the v2.6 real-phone failure.
+ public static final int HOME_WAIT=0,HOME_GO=1,HOME_TAP=2,HOME_FINISH=3;
+ public static final long HOME_GRACE_MS=35000;
+ public static int homeAction(String s,long elapsedMs,int homeTaps){
+  if(isHomeScreen(s))return HOME_GO;
+  if(isLoading(s))return elapsedMs>=HOME_GRACE_MS?HOME_FINISH:HOME_WAIT;
+  if(elapsedMs>=HOME_GRACE_MS)return HOME_FINISH;
+  if(hasBottomNav(s)&&homeTaps<2&&elapsedMs>=2500)return HOME_TAP;
+  return HOME_WAIT;}
  public static boolean isPopup(String s){String a=norm(s);return (a.contains("not now")||a.contains("maybe later")||a.contains("skip"))&&!isHomeScreen(s);}
  public static boolean looksUrdu(String s){if(s==null)return false;int n=0;for(char c:s.toCharArray())if(c>=0x0600&&c<=0x06FF)n++;return n>=8;}
  public static String classify(String s){
@@ -65,12 +94,14 @@ public final class QuizLogic {
   if(hasBottomNav(s)&&(a.contains("remaining usage")||a.contains("rewards zone")
      ||a.contains("digital services")||a.contains("balance")))return true;
   if(a.contains("rewards zone")&&(a.contains("free mbs")||a.contains("play win")))return true;
+  if(a.contains("remaining usage")&&(a.contains("buy package")||a.contains("recharge")))return true;
+  if(a.contains("rewards zone")&&a.contains("remaining usage"))return true;
   return false; }
  public static boolean hasBottomNav(String s){ String a=norm(s); return a.contains("packages")&&a.contains("self service")&&a.contains("infotainment"); }
  public static boolean needsHomeRecovery(String s){ return !isHomeScreen(s); }
  public static boolean isNav(String s){ String a=norm(s); return a.equals("play win")||a.equals("play and win")||a.contains("test your skills")||a.equals("free mbs")||a.equals("free mb")||a.contains("daily quiz")||a.equals("quiz"); }
- public static boolean isNext(String s){ String a=norm(s); if(isForbidden(s))return false; return a.equals("next")||a.equals("submit")||a.equals("claim")||a.equals("claim reward")||a.equals("done")||a.equals("continue")||a.equals("play")||a.equals("start quiz"); }
- public static boolean isBackArrow(String s){ String a=norm(s); if(s!=null&&(s.contains("←")||s.contains("‹")))return true; return a.equals("back")||a.equals("go back")||a.equals("navigate up")||a.equals("previous")||a.equals("back button"); }
+ public static boolean isNext(String s){ String a=cleanLabel(s); if(isForbidden(s))return false; return a.equals("next")||a.equals("submit")||a.equals("claim")||a.equals("claim reward")||a.equals("done")||a.equals("continue")||a.equals("play")||a.equals("start quiz"); }
+ public static boolean isBackArrow(String s){ String a=cleanLabel(s); if(s!=null&&(s.contains("←")||s.contains("‹")))return true; return a.equals("back")||a.equals("go back")||a.equals("navigate up")||a.equals("previous")||a.equals("back button"); }
  public static boolean screenChanged(String before,String after){ return !norm(before).equals(norm(after)); }
  // A content tile is safe to tap only when fully on screen and not hidden
  // behind the bottom navigation bar. bottomBarTop<=0 means "unknown": use

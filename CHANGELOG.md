@@ -1,4 +1,6 @@
 # Changelog
+## 2.7 (versionCode 13)
+- Real-phone video fix: My Telenor splash ("Ufone Telenor / Ab Aik Network") and "Loading..." partial Home are now waited for, not treated as failure. Home recovery waits up to 35s, taps Home tab max 2, finishes only after grace. Doubled text+description labels handled. Answers-load failure no longer stops Free MBs claim.
 ## 2.6 (versionCode 12)
 - Always-visible Re-check button, even when Claimed: clears false claimed proof and reruns Free MBs + Quiz check/claim. Claimed only on real proof for both.
 ## 2.2 (versionCode 8) — Widget polish

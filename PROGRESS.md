@@ -76,3 +76,12 @@ Release: https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/tag/v2.6
 - Tests 117 passed. Build 2.6 code12, 50,268 bytes, SHA-256 88e7ead3046463f5bd4e6a2e493327e6eb024c776462c17160fefd10c3587f63, cert 3a9c3867…92ed676b same key, package com.ibrahim.telenorquizauto. Dex contains Re-check strings.
 - version.json updated to 2.6/code12 only after Release v2.6 APK re-download, SHA+cert verified.
 - Not tested: real phone Re-check / false-claimed recovery / update tap.
+
+## v2.7 (versionCode 13) — BUILT, parent release pending
+- Video 2026-12-24 (22.7s, no audio): v2.6 Re-check and Claim both opened My Telenor, splash "Ufone Telenor / Ab Aik Network", toast "could not reach My Telenor Home" before Home loaded; Home then loaded with Rewards Zone, app already stopped. Second run same.
+- Root cause: isLoading() did not match splash text or "Loading..." over partial Home; homeRecovery() finished instantly on any non-Home screen without bottom nav / failed Home tap.
+- Fix: isLoading covers splash brand + any "loading" word; homeAction WAIT/GO/TAP_HOME/FINISH with 35s grace, Home tap max 2 after 2.5s, finish only after grace; already-on-Free-MBs routes to stage 1; Home signs broadened (Remaining Usage + Buy/Recharge).
+- Audit fixes: doubled text+contentDescription labels collapsed (Free MBs/Play & Win/CLAIM/Next/Claim Now exact checks); answers-load failure no longer setFailure/stops Free MBs; wrong-package grace 12s->25s; quiz entry Start/Play Now button handled in Play stage; Free tile contains-fallback on Home only.
+- Tests 139 passed. Build 2.7 code13, 50,268 bytes, SHA-256 56be176a0a894030b339d3dfed294028932e795faca96f3705b46322b2176b8c, cert 3a9c3867...92ed676b same key, package com.ibrahim.telenorquizauto.
+- version.json untouched (still 2.6/code12) until parent releases v2.7, re-downloads, verifies SHA+cert, then updates version.json last.
+- Not tested: real phone claim.

@@ -3,7 +3,7 @@ import java.util.*;
 public class QuizLogicTest{static int n=0;static void t(boolean b,String s){n++;if(!b)throw new AssertionError(s);}
 public static void main(String[]a){
  // version single source
- t(Config.VERSION_CODE==12,"versionCode 12");t("2.6".equals(Config.VERSION_NAME),"versionName 2.6");
+ t(Config.VERSION_CODE==13,"versionCode 13");t("2.7".equals(Config.VERSION_NAME),"versionName 2.7");
  t(QuizLogic.updateAvailable(11,10),"update newer");t(!QuizLogic.updateAvailable(10,10),"update same no");t(!QuizLogic.updateAvailable(9,10),"update older no");
  t(Config.MAX_ANSWERS==10,"max 10 answers");
  t(QuizLogic.validAnswerCount(10),"10 ok");t(QuizLogic.validAnswerCount(5),"5 ok");
@@ -124,4 +124,28 @@ public static void main(String[]a){
  t("question did not match.".equals(QuizLogic.shortFailure("Stopped: question did not match. Send debug report.")),"short failure strips stop/debug");
  t(QuizLogic.shortFailure("").contains("retry"),"short failure empty retries");
  t(QuizLogic.shortFailure("x".repeat(200)).length()<=92,"short failure one line cap");
+ // v2.7 real-phone video 2026-12-24: splash + Loading... must WAIT
+ t(QuizLogic.isLoading("Ufone Telenor Ab Aik Network"),"splash is loading");
+ t(QuizLogic.isLoading("Loading... Remaining Usage Data 0 GB Buy Package Recharge Home Packages Self Service Infotainment"),"partial home loading");
+ t(QuizLogic.isLoading(""),"empty loading");
+ t(!QuizLogic.isLoading("Remaining Usage Buy Package Recharge Rewards Zone Home Packages Self Service Infotainment"),"loaded home not loading");
+ t(QuizLogic.homeAction("Ufone Telenor Ab Aik Network",500,0)==QuizLogic.HOME_WAIT,"splash waits, no instant finish");
+ t(QuizLogic.homeAction("Loading... Remaining Usage",2000,0)==QuizLogic.HOME_WAIT,"loading waits");
+ t(QuizLogic.homeAction("Some Unknown Transition",500,0)==QuizLogic.HOME_WAIT,"unknown early waits");
+ t(QuizLogic.homeAction("Some Unknown Transition",20000,0)==QuizLogic.HOME_WAIT,"unknown within grace waits");
+ t(QuizLogic.homeAction("Some Unknown Transition",36000,0)==QuizLogic.HOME_FINISH,"unknown after grace finishes");
+ t(QuizLogic.homeAction("Ufone Telenor Ab Aik Network",36000,0)==QuizLogic.HOME_FINISH,"splash forever finishes after grace");
+ t(QuizLogic.homeAction("Remaining Usage Buy Package Recharge Rewards Zone Home Packages Self Service Infotainment",3000,0)==QuizLogic.HOME_GO,"home go");
+ t(QuizLogic.isHomeScreen("Remaining Usage Buy Package Recharge"),"home signs without nav labels");
+ t(QuizLogic.homeAction("Packages Self Service Infotainment Settings",5000,0)==QuizLogic.HOME_TAP,"bottom nav tap home");
+ t(QuizLogic.homeAction("Packages Self Service Infotainment Settings",5000,2)==QuizLogic.HOME_WAIT,"home taps capped, still wait");
+ t(QuizLogic.homeAction("Packages Self Service Infotainment Settings",1000,0)==QuizLogic.HOME_WAIT,"no home tap during transition");
+ // doubled text+contentDescription labels
+ t(QuizLogic.labelEquals("Free MBs Free MBs","free mbs"),"doubled free tile");
+ t(QuizLogic.labelEquals("Play & Win Play & Win","play win"),"doubled play tile");
+ t(QuizLogic.isClaimButton("CLAIM CLAIM"),"doubled claim button");
+ t(QuizLogic.isNext("Next Next"),"doubled next");
+ t(QuizLogic.claimNowAllowed("Claim Now Claim Now","Free MBs DAY 6 150 MBs",false),"doubled claim now free");
+ t(!QuizLogic.labelEquals("Free MBs Daily","free mbs"),"extra words not exact");
+ t("claim".equals(QuizLogic.cleanLabel("Claim Claim")),"clean doubled");
  System.out.println("Tests passed: "+n);}}
