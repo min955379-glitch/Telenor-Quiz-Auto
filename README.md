@@ -4,11 +4,11 @@ Android app for Muhammad Ibrahim. It automates the daily free-MB tasks in the
 **My Telenor** app so he does not have to tap through them by hand every day
 on every phone.
 
-**Current release: v2.8 (versionCode 14)** —
-https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/tag/v2.8
+**Current release: v2.9 (versionCode 15)** —
+https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/tag/v2.9
 
 Direct APK:
-https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/download/v2.8/TelenorQuizAuto.apk
+https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/download/v2.9/TelenorQuizAuto.apk
 
 > **New here (human or AI)? Read these first, in this order:**
 > 1. This README — what the app is and how it works.

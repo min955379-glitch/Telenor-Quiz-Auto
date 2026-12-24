@@ -9,7 +9,7 @@
 set -eu; cd "$(dirname "$0")"
 python3 - "$@" <<'PY'
 import json,sys
-assert 2 <= len(sys.argv) <= 11, "need date + 1 to 10 answers"
+assert 3 <= len(sys.argv) <= 12, "need date + 1 to 10 answers"
 d,a=sys.argv[1],sys.argv[2:]
 assert all(x.strip() for x in a), "answers must not be empty"
 json.dump({"date":d,"answers":[{"question_no":i+1,"question_text":"","correct_text":x} for i,x in enumerate(a)]},open("answers.json","w"),indent=1)

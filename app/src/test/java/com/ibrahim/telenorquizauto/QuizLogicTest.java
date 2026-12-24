@@ -3,13 +3,22 @@ import java.util.*;
 public class QuizLogicTest{static int n=0;static void t(boolean b,String s){n++;if(!b)throw new AssertionError(s);}
 public static void main(String[]a){
  // version single source
- t(Config.VERSION_CODE==14,"versionCode 14");t("2.8".equals(Config.VERSION_NAME),"versionName 2.8");
- t(QuizLogic.updateAvailable(11,10),"update newer");t(!QuizLogic.updateAvailable(10,10),"update same no");t(!QuizLogic.updateAvailable(9,10),"update older no");
+ t(Config.VERSION_CODE==15,"versionCode 15");t("2.9".equals(Config.VERSION_NAME),"versionName 2.9");
+ t(QuizLogic.updateAvailable(15,14),"update newer");t(!QuizLogic.updateAvailable(15,15),"update same no");t(!QuizLogic.updateAvailable(14,15),"update older no");
  t(Config.MAX_ANSWERS==10,"max 10 answers");
  t(QuizLogic.validAnswerCount(10),"10 ok");t(QuizLogic.validAnswerCount(5),"5 ok");
  t(!QuizLogic.validAnswerCount(11),"11 refused");t(!QuizLogic.validAnswerCount(0),"0 refused");
  // matching / blocked / forbidden
  t(QuizLogic.textMatch("Guitar","guitar"),"exact");t(QuizLogic.textMatch("A. Guitar","Guitar"),"contains");t(!QuizLogic.textMatch("Drum","Guitar"),"diff");
+ // v2.9 Bug4: short/reverse substring and question-sentence must NOT match
+ t(QuizLogic.textMatch("Solar panel","Solar panel"),"exact solar panel");
+ t(QuizLogic.textMatch("Solar panel Solar panel","Solar panel"),"doubled solar panel");
+ t(!QuizLogic.textMatch("a","Solar panel"),"single char must not match");
+ t(!QuizLogic.textMatch("p","Pulley"),"single char p must not match");
+ t(!QuizLogic.textMatch("Water","Waterwheel"),"short word must not match longer answer");
+ t(!QuizLogic.textMatch("Water tank","Waterwheel"),"water tank must not match waterwheel");
+ t(!QuizLogic.textMatch("Which rooftop device uses a Solar panel?","Solar panel"),"question sentence must not match option");
+ t(!QuizLogic.textMatch("Limited time promo Solar panel discount offer","Solar panel"),"long promo text must not match option");
  t(QuizLogic.isBlocked("Enter OTP"),"otp");t(!QuizLogic.isBlocked("Buy Package Recharge Free MBs Play & Win"),"home not blocked");
  t(QuizLogic.isForbidden("Buy Now"),"buy forbidden");t(QuizLogic.isForbidden("EasyLoad"),"easyload");t(QuizLogic.isForbidden("Explore Packages"),"explore");t(!QuizLogic.isForbidden("Claim"),"claim ok");
  // ad CLAIM NOW: never a claim button, never Next, always forbidden
@@ -55,12 +64,26 @@ public static void main(String[]a){
  // Bug2 fake Free MBs: title never candidate, lowest non-availed day
  t(QuizLogic.todayFreeDay(Arrays.asList("Free MBs","DAY 1","25 MBs | Availed","DAY 2","50 MBs | Availed","DAY 3","80 MBs"))==3,"today day 3");
  t(QuizLogic.todayFreeDay(Arrays.asList("Free MBs","DAY 1","25 MBs | Availed"))==-1,"all availed no today");
- t(QuizLogic.isTitleOnly("Free MBs"),"title only");
+ t(QuizLogic.isTitleOnly("Free MBs"),"title only free");
+ t(QuizLogic.isTitleOnly("Play & Win"),"title only play win");
+ // v2.9 Bug1: header position guard & real Play & Win quiz screen detection from video
+ String realQuizScreen="Play & Win | Question | 1/5 | Which rooftop device works best in sunlight and produces less power in shade? | Water tank | Satellite dish | Solar panel | Aerial | Next | Recommended for you | Weekly Power Max | Buy Now";
+ t(QuizLogic.isHeaderPosition(80,180,2400),"top bar header detected");
+ t(!QuizLogic.isHeaderPosition(900,1150,2400),"home tile not header");
+ t(QuizLogic.isQuizScreen(realQuizScreen),"real video quiz screen detected");
+ t(!QuizLogic.isQuizScreen("Rewards Zone Free MBs Play & Win Home Packages Self Service Infotainment"),"home not quiz screen");
+ t("Play & Win".equals(QuizLogic.classify(realQuizScreen)),"classify real quiz screen");
+ t(QuizLogic.parseQuestionProgress(realQuizScreen)==1,"progress Question | 1/5");
+ t(QuizLogic.parseQuestionProgress("Question | 5/5")==5,"progress Question | 5/5");
  // engine classify / popup / loading / urdu / redact
  t("Home".equals(QuizLogic.classify("Remaining Usage Home Packages Self Service Infotainment")),"classify home");
  t("Free MBs".equals(QuizLogic.classify("Free MBs DAY 1 Availed")),"classify free");
  t(QuizLogic.isLoading("Please wait"),"loading");
+ t(!QuizLogic.isLoading("Ufone Telenor | Remaining Usage | Rewards Zone | Home | Packages | Self Service | Infotainment"),"loaded home with brand name not loading");
  t(QuizLogic.isPopup("Special offer Not now"),"popup");
+ t(QuizLogic.isPopup("Promo banner Skip"),"popup whole word skip");
+ t(!QuizLogic.isPopup("Play & Win | Question | 1/5 | Which rope game involves skipping? | Skipping | Running"),"skipping in quiz not popup");
+ t(!QuizLogic.isPopup("Settings Skipper Profile"),"skipper substring not popup");
  t(QuizLogic.looksUrdu("یہ ایک اردو اسکرین ہے براہ کرم"),"urdu detect");
  t(!QuizLogic.redact("03485581969 Balance Rs 0.00").contains("0348"),"redact phone/balance");
  t(!QuizLogic.hasBottomNav("Settings Notifications"),"no bottom nav");
@@ -77,6 +100,7 @@ public static void main(String[]a){
  t(QuizLogic.isBackArrow("Back"),"back arrow text");
  t(QuizLogic.isBackArrow("Navigate up"),"navigate up");
  t(QuizLogic.isBackArrow("←"),"back arrow glyph");
+ t(QuizLogic.isBackArrow("<"),"back arrow chevron");
  t(!QuizLogic.isBackArrow("Next"),"next not back");
  // question matching by question_text similarity, unsure stops
  List<String> qs=Arrays.asList(
@@ -111,6 +135,9 @@ public static void main(String[]a){
  t("Claiming\u2026".equals(QuizLogic.claimLabel(true,false)),"label running");
  t("Claimed \u2713".equals(QuizLogic.claimLabel(false,true)),"label claimed");
  t("Claimed \u2713".equals(QuizLogic.claimLabel(true,true)),"claimed wins over running");
+ t("Cancel".equals(QuizLogic.claimLabel(true,false,QuizLogic.MODE_QUIZ)),"single quiz shows cancel on main button");
+ t("Cancel".equals(QuizLogic.claimLabel(true,false,QuizLogic.MODE_FREE)),"single free shows cancel on main button");
+ t("Claiming\u2026".equals(QuizLogic.claimLabel(true,false,QuizLogic.MODE_ALL)),"mode all shows claiming");
  t(QuizLogic.claimEnabled(false),"enabled before claim");
  t(!QuizLogic.claimEnabled(true),"disabled after proof claim");
  // Re-check always visible, even Claimed; only running disables it
@@ -121,6 +148,8 @@ public static void main(String[]a){
  t(!QuizLogic.recheckEnabled(true),"recheck disabled while running");
  t("Re-check".equals(QuizLogic.recheckLabel(false)),"recheck label");
  t(QuizLogic.recheckLabel(true).startsWith("Re-checking"),"rechecking label");
+ t("Re-check".equals(QuizLogic.recheckLabel(true,false)),"non-recheck run keeps Re-check label");
+ t(QuizLogic.recheckLabel(true,true).startsWith("Re-checking"),"actual recheck run shows Re-checking");
  t("question did not match.".equals(QuizLogic.shortFailure("Stopped: question did not match. Send debug report.")),"short failure strips stop/debug");
  t(QuizLogic.shortFailure("").contains("retry"),"short failure empty retries");
  t(QuizLogic.shortFailure("x".repeat(200)).length()<=92,"short failure one line cap");
@@ -140,6 +169,10 @@ public static void main(String[]a){
  t(QuizLogic.homeAction("Packages Self Service Infotainment Settings",5000,0)==QuizLogic.HOME_TAP,"bottom nav tap home");
  t(QuizLogic.homeAction("Packages Self Service Infotainment Settings",5000,2)==QuizLogic.HOME_WAIT,"home taps capped, still wait");
  t(QuizLogic.homeAction("Packages Self Service Infotainment Settings",1000,0)==QuizLogic.HOME_WAIT,"no home tap during transition");
+ // v2.9 Bug7: 4-arg homeAction backs out of Settings / unknown sub-screens without bottom nav
+ t(QuizLogic.homeAction("Settings Notifications Language",3000,0,0)==QuizLogic.HOME_BACK,"sub-screen without nav backs out");
+ t(QuizLogic.homeAction("Settings Notifications Language",1000,0,0)==QuizLogic.HOME_WAIT,"sub-screen waits before back");
+ t(QuizLogic.homeAction("Settings Notifications Language",5000,0,3)==QuizLogic.HOME_WAIT,"back attempts capped");
  // doubled text+contentDescription labels
  t(QuizLogic.labelEquals("Free MBs Free MBs","free mbs"),"doubled free tile");
  t(QuizLogic.labelEquals("Play & Win Play & Win","play win"),"doubled play tile");

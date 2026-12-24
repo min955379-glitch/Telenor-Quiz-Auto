@@ -34,7 +34,10 @@ public class QuizWidget extends AppWidgetProvider{
   RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget);
   boolean run=Store.running(c),done=Store.doneToday(c);
   v.setTextViewText(R.id.widget_start,QuizLogic.claimLabel(run,done));
-  v.setBoolean(R.id.widget_start,"setEnabled",QuizLogic.claimEnabled(done));
+  // Keep button enabled so a next-day tap always triggers onReceive even if
+  // the launcher has not run a midnight refresh yet; onReceive itself ignores
+  // taps when doneToday(c) is still true.
+  v.setBoolean(R.id.widget_start,"setEnabled",true);
   v.setInt(R.id.widget_start,"setBackgroundResource",
    done?R.drawable.widget_btn_grey:R.drawable.widget_btn_gold);
   Intent claim=new Intent(c,QuizWidget.class);claim.setAction(ACTION_CLAIM);

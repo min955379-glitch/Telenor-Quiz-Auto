@@ -1,6 +1,6 @@
 # ROADMAP — Telenor Quiz Auto
 
-Last updated: 2026-12-24. Current release: **v2.8 (versionCode 14)**.
+Last updated: 2026-12-24. Current release: **v2.9 (versionCode 15)**.
 Goal and rules: see [`PLAN.md`](PLAN.md). Full history and verification
 records: see [`PROGRESS.md`](PROGRESS.md).
 
@@ -54,6 +54,8 @@ records: see [`PROGRESS.md`](PROGRESS.md).
   planned. Docs only — no code or version change.
 
 ## Going on now
+
+- **v2.9 (code 15, 2026-12-24)** — Gemini 24-bug audit fix integrated; tests 209 passed; signed APK SHA-256 `ea6c01a40d2be2cdeec7adf1b315f90cfe5c4f172e3230aca919231fad9c6ccf`, same key. Real-phone test pending.
 
 - **Real-phone testing of v2.8** — single-part Free MBs and Play & Win
   runs, plus the update tap from v2.7, are not yet confirmed on Ibrahim's

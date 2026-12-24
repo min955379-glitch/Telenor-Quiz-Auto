@@ -2,10 +2,11 @@ package com.ibrahim.telenorquizauto;
 import android.app.*;import android.content.*;import android.graphics.*;import android.graphics.drawable.*;import android.net.Uri;import android.os.*;import android.provider.Settings;import android.util.TypedValue;import android.view.*;import android.widget.*;import org.json.*;import java.io.*;import java.net.*;import java.security.MessageDigest;
 // v2.1 clean main screen: one Claim button, small claim/answers info,
 // setup card only while Accessibility is OFF, everything else in "More".
-// Automation logic lives in QuizAccessibilityService and is unchanged.
+// Automation logic lives in QuizAccessibilityService.
 public class MainActivity extends Activity{
- boolean dark,moreOpen=false,answersLoading=false,updateChecking=false,updateDownloading=false;
- long lastUpdateCheck=0; String pendingApk="",pendingSha="",pendingName="";
+ boolean dark,moreOpen=false;
+ volatile boolean answersLoading=false,updateChecking=false,updateDownloading=false;
+ long lastUpdateCheck=0; String pendingApk="",pendingSha="",pendingName="",lastUiState="";
  TextView claimInfo,answersInfo,failLine,moreChevron,updateInfo;
  LinearLayout updateCard;
  Button claimBtn,recheckBtn,freeBtn,playBtn;
@@ -16,9 +17,15 @@ public class MainActivity extends Activity{
  protected void onCreate(Bundle b){
   super.onCreate(b);Store.migrate(this);
   dark=Store.p(this).getBoolean("dark",true);build();
+  handleSetupIntent(getIntent());
  }
- protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);refresh();}
- protected void onResume(){super.onResume();refresh();loadAnswersInfo();autoCheckUpdate();poll.removeCallbacks(tick);poll.postDelayed(tick,1000);}
+ protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);refresh();handleSetupIntent(i);}
+ void handleSetupIntent(Intent i){
+  if(i!=null&&i.getBooleanExtra("setup",false)&&!A11yCheck.reallyOn(this)){
+   toast("Turn ON Accessibility first — see setup above.");
+  }
+ }
+ protected void onResume(){super.onResume();lastUiState="";refresh();loadAnswersInfo();autoCheckUpdate();poll.removeCallbacks(tick);poll.postDelayed(tick,1000);}
  protected void onPause(){
   super.onPause();poll.removeCallbacks(tick);
   if(manual!=null)Store.p(this).edit().putString("manual",manual.getText().toString()).apply();
@@ -43,6 +50,8 @@ public class MainActivity extends Activity{
  LinearLayout.LayoutParams lp(int w,int h,int topDp){
   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(w,h);p.topMargin=dp(topDp);return p;}
  void build(){
+  if(manual!=null)Store.p(this).edit().putString("manual",manual.getText().toString()).apply();
+  lastUiState="";
   int bgc=dark?0xFF0E1626:0xFFF7F2E7,card=dark?0xFF182238:0xFFFFFFFF,
       stroke=dark?0xFF27334F:0xFFE8DFC9,
       text=dark?0xFFF7F2E7:0xFF16233C,mut=dark?0xFFB9B2A2:0xFF5F6B7E,acc=0xFFD9972B;
@@ -63,11 +72,12 @@ public class MainActivity extends Activity{
   theme.setOnClickListener(v->{dark=!dark;Store.p(this).edit().putBoolean("dark",dark).apply();build();});
   top.addView(theme,new LinearLayout.LayoutParams(dp(48),dp(48)));
   root.addView(top);
-  // Update banner: auto-check on open, visible only when newer version exists.
+  // Update banner: auto-check on open, preserved across theme switches.
   updateCard=new LinearLayout(this);updateCard.setOrientation(LinearLayout.VERTICAL);
   updateCard.setPadding(dp(20),dp(16),dp(20),dp(16));updateCard.setBackground(cardBg(card,acc));
-  updateCard.setVisibility(View.GONE);
-  updateInfo=tv("",16,text,true);updateCard.addView(updateInfo);
+  updateCard.setVisibility(pendingApk.isEmpty()?View.GONE:View.VISIBLE);
+  updateInfo=tv(pendingApk.isEmpty()?"":"Update "+pendingName+" is available",16,text,true);
+  updateCard.addView(updateInfo);
   Button updNow=btn("Install update",acc,0xFF1B1F23);
   updateCard.addView(updNow,lp(-1,dp(54),12));
   updNow.setOnClickListener(v->downloadUpdate());
@@ -114,16 +124,16 @@ public class MainActivity extends Activity{
   claimInfo=tv("",15,text,true);info.addView(claimInfo);
   answersInfo=tv("",14,mut,false);info.addView(answersInfo,lp(-1,-2,6));
   root.addView(info,lp(-1,-2,16));
-  // More (closed by default): manual answers + check for update.
+  // More (closed by default, state preserved across theme switches).
   LinearLayout moreCard=new LinearLayout(this);moreCard.setOrientation(LinearLayout.VERTICAL);
   moreCard.setPadding(dp(20),dp(6),dp(20),dp(6));moreCard.setBackground(cardBg(card,stroke));
   LinearLayout moreHead=new LinearLayout(this);moreHead.setGravity(Gravity.CENTER_VERTICAL);
   moreHead.setPadding(0,dp(12),0,dp(12));pressEffect(moreHead);
   moreHead.addView(tv("More",16,text,true),new LinearLayout.LayoutParams(0,-2,1));
-  moreChevron=tv("›",22,mut,true);moreHead.addView(moreChevron);
+  moreChevron=tv(moreOpen?"⌄":"›",22,mut,true);moreHead.addView(moreChevron);
   moreCard.addView(moreHead);
   moreBody=new LinearLayout(this);moreBody.setOrientation(LinearLayout.VERTICAL);
-  moreBody.setVisibility(View.GONE);
+  moreBody.setVisibility(moreOpen?View.VISIBLE:View.GONE);
   manual=new EditText(this);
   manual.setHint("Manual answers (up to 10, one per line)\nQ1 answer\nQ2 answer");
   manual.setTextColor(text);manual.setHintTextColor(mut);manual.setTextSize(15);
@@ -163,31 +173,37 @@ public class MainActivity extends Activity{
   +"\nQuiz proof today: "+Store.claimedToday(this,"quiz_claimed_date")+" fail: "+Store.partFailure(this,"quiz")
   +"\nClaimed both today: "+Store.doneToday(this)
   +"\nFailure: "+Store.failure(this)
-  +"\nAnswers date: "+Store.p(this).getString("answers_date","-")+" count "+Store.answers(this).length()
+  +"\nAnswers date: "+Store.p(this).getString("answers_date","-")+" source "+Store.p(this).getString("answers_source","-")+" count "+Store.answers(this).length()
   +"\nLast 100 actions:\n"+Store.p(this).getString("log","")
   +"\nLast failed/current screen texts:\n"+QuizLogic.redact(Store.p(this).getString("last_screen",""))
-  +"\nScreen dump (text | id click sel bounds):\n"+Store.p(this).getString("screen_dump","");}
+  +"\nScreen dump (text | id click en sel bounds):\n"+Store.p(this).getString("screen_dump","");}
  void refresh(){
   if(claimBtn==null)return;
   boolean run=Store.running(this),done=Store.doneToday(this);
-  String label=QuizLogic.claimLabel(run,done);
-  if(!label.equals(claimBtn.getText().toString())){
-   claimBtn.animate().alpha(0.55f).setDuration(90).withEndAction(()->{
-    claimBtn.setText(label);claimBtn.animate().alpha(1f).setDuration(160).start();}).start();
-  }
+  int runMode=Store.runMode(this);
+  boolean recheck=Store.isRecheck(this);
+  boolean freeDone=Store.claimedToday(this,"free_mbs_claimed_date");
+  boolean quizDone=Store.claimedToday(this,"quiz_claimed_date");
+  boolean a11yOn=A11yCheck.reallyOn(this);
+  String fail=Store.failure(this);
+  int n=Store.answers(this).length();
+  String date=Store.p(this).getString("answers_date","");
+  boolean ansToday=Store.answersToday(this),ansManual=Store.answersManualToday(this);
+  String state=dark+"|"+run+"|"+done+"|"+runMode+"|"+recheck+"|"+freeDone+"|"+quizDone+"|"+a11yOn+"|"+fail+"|"+n+"|"+date+"|"+ansToday+"|"+ansManual;
+  if(state.equals(lastUiState))return;
+  lastUiState=state;
+  String label=QuizLogic.claimLabel(run,done,runMode);
+  claimBtn.setText(label);
   claimBtn.setEnabled(QuizLogic.claimEnabled(done));
   claimBtn.setBackground(bg(done?(dark?0xFF3A4356:0xFFD8D2C4):0xFFD9972B,20));
   claimBtn.setTextColor(done?(dark?0xFFD8D2C4:0xFF5F6B7E):0xFF1B1F23);
   if(recheckBtn!=null){
    recheckBtn.setVisibility(QuizLogic.recheckVisible(run,done)?View.VISIBLE:View.GONE);
    recheckBtn.setEnabled(QuizLogic.recheckEnabled(run));
-   recheckBtn.setText(QuizLogic.recheckLabel(run));
+   recheckBtn.setText(QuizLogic.recheckLabel(run,recheck));
    recheckBtn.setAlpha(run?0.55f:1f);
   }
   if(freeBtn!=null&&playBtn!=null){
-   int runMode=Store.runMode(this);
-   boolean freeDone=Store.claimedToday(this,"free_mbs_claimed_date");
-   boolean quizDone=Store.claimedToday(this,"quiz_claimed_date");
    freeBtn.setText(QuizLogic.singleLabel(QuizLogic.MODE_FREE,run,runMode,freeDone));
    playBtn.setText(QuizLogic.singleLabel(QuizLogic.MODE_QUIZ,run,runMode,quizDone));
    freeBtn.setEnabled(QuizLogic.singleEnabled(run,freeDone));
@@ -195,26 +211,23 @@ public class MainActivity extends Activity{
    freeBtn.setAlpha(freeBtn.isEnabled()?1f:0.55f);
    playBtn.setAlpha(playBtn.isEnabled()?1f:0.55f);
   }
-  String fail=Store.failure(this);
   failLine.setText(fail);failLine.setVisibility(fail.isEmpty()?View.GONE:View.VISIBLE);
   claimInfo.setText(done?"Claimed today ✓"
-   :Store.claimedToday(this,"free_mbs_claimed_date")?"Free MBs ✓ — Quiz not yet"
-   :Store.claimedToday(this,"quiz_claimed_date")?"Quiz ✓ — Free MBs not yet"
+   :freeDone?"Free MBs ✓ — Quiz not yet"
+   :quizDone?"Quiz ✓ — Free MBs not yet"
    :"Not claimed yet today");
-  int n=Store.answers(this).length();
-  String date=Store.p(this).getString("answers_date","");
-  answersInfo.setText(Store.answersToday(this)
-   ?"Today's answers: "+n+"  •  "+date
+  answersInfo.setText(ansToday
+   ?(ansManual?"Manual answers: ":"Today's answers: ")+n+"  •  "+date
    :"Today's answers: not loaded yet"+(date.isEmpty()?"":"  •  last "+date));
-  setupCard.setVisibility(A11yCheck.reallyOn(this)?View.GONE:View.VISIBLE);
+  setupCard.setVisibility(a11yOn?View.GONE:View.VISIBLE);
   Store.updateWidget(this);
  }
  void loadAnswersInfo(){
-  if(answersLoading||Store.answersToday(this))return;
+  if(answersLoading||Store.answersFromRemoteToday(this))return;
   answersLoading=true;
   new Thread(()->{
    try{AnswersLoader.load(this);}catch(Exception ignored){}
-   answersLoading=false;runOnUiThread(this::refresh);
+   answersLoading=false;runOnUiThread(()->{lastUiState="";refresh();});
   }).start();
  }
  void onClaimTap(){
@@ -261,40 +274,52 @@ public class MainActivity extends Activity{
  void checkUpdate(){toast("Checking update…");lastUpdateCheck=System.currentTimeMillis();fetchUpdate(true);}
  void fetchUpdate(boolean manual){
   if(updateChecking)return;updateChecking=true;
-  new Thread(()->{try{
-   HttpURLConnection c=(HttpURLConnection)new URL(Config.UPDATE_URL+"?t="+System.currentTimeMillis()).openConnection();
-   c.setConnectTimeout(10000);c.setReadTimeout(10000);
-   c.setRequestProperty("Cache-Control","no-cache");c.setUseCaches(false);
-   if(c.getResponseCode()!=200)throw new IOException("Update server HTTP "+c.getResponseCode());
-   JSONObject j=new JSONObject(AnswersLoader.read(c.getInputStream()));
-   int remote=j.optInt("versionCode",1);
-   if(!QuizLogic.updateAvailable(remote,Config.VERSION_CODE)){
-    runOnUiThread(()->{if(updateCard!=null)updateCard.setVisibility(View.GONE);
-     if(manual)toast("Already latest");});return;}
-   pendingApk=j.getString("apkUrl");pendingSha=j.optString("sha256","");
-   pendingName=j.optString("versionName",String.valueOf(remote));
-   runOnUiThread(()->{
-    if(updateInfo!=null)updateInfo.setText("Update "+pendingName+" is available");
-    if(updateCard!=null)updateCard.setVisibility(View.VISIBLE);
-    toast("Update "+pendingName+" available — tap Install update");});
-  }catch(Exception e){if(manual)runOnUiThread(()->toast("Update: "+e.getMessage()));
-  }finally{updateChecking=false;}}).start();
+  new Thread(()->{
+   HttpURLConnection c=null;
+   try{
+    c=(HttpURLConnection)new URL(Config.UPDATE_URL+"?t="+System.currentTimeMillis()).openConnection();
+    c.setConnectTimeout(10000);c.setReadTimeout(10000);
+    c.setRequestProperty("Cache-Control","no-cache");c.setUseCaches(false);
+    if(c.getResponseCode()!=200)throw new IOException("Update server HTTP "+c.getResponseCode());
+    JSONObject j=new JSONObject(AnswersLoader.read(c.getInputStream()));
+    int remote=j.optInt("versionCode",1);
+    if(!QuizLogic.updateAvailable(remote,Config.VERSION_CODE)){
+     pendingApk="";pendingSha="";pendingName="";
+     runOnUiThread(()->{if(updateCard!=null)updateCard.setVisibility(View.GONE);
+      if(manual)toast("Already latest");});return;}
+    pendingApk=j.getString("apkUrl");pendingSha=j.optString("sha256","");
+    pendingName=j.optString("versionName",String.valueOf(remote));
+    runOnUiThread(()->{
+     if(updateInfo!=null)updateInfo.setText("Update "+pendingName+" is available");
+     if(updateCard!=null)updateCard.setVisibility(View.VISIBLE);
+     toast("Update "+pendingName+" available — tap Install update");});
+   }catch(Exception e){if(manual)runOnUiThread(()->toast("Update: "+e.getMessage()));
+   }finally{if(c!=null)c.disconnect();updateChecking=false;}}).start();
  }
  void downloadUpdate(){
-  if(updateDownloading||pendingApk.isEmpty())return;updateDownloading=true;
+  if(updateDownloading||pendingApk.isEmpty())return;
+  if(Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
+   toast("Allow 'Install unknown apps' for Telenor Quiz Auto, then tap Install update again.");
+   try{startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));}
+   catch(Exception ignored){}
+   return;
+  }
+  updateDownloading=true;
   toast("Downloading update…");
-  new Thread(()->{try{
-   HttpURLConnection d=(HttpURLConnection)new URL(pendingApk).openConnection();
-   d.setConnectTimeout(15000);d.setReadTimeout(60000);
-   if(d.getResponseCode()!=200)throw new IOException("Download HTTP "+d.getResponseCode());
-   File dir=new File(getCacheDir(),"updates");dir.mkdirs();File f=new File(dir,"TelenorQuizAuto.apk");
-   try(InputStream in=d.getInputStream();FileOutputStream out=new FileOutputStream(f)){byte[]b=new byte[8192];int n;while((n=in.read(b))>0)out.write(b,0,n);}
-   if(!pendingSha.isEmpty()&&!pendingSha.equalsIgnoreCase(sha256(f)))throw new IOException("Update file check failed");
-   Uri uri=Uri.parse("content://com.ibrahim.telenorquizauto.fileprovider/"+f.getName());
-   Intent i=new Intent(Intent.ACTION_VIEW);i.setDataAndType(uri,"application/vnd.android.package-archive");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_ACTIVITY_NEW_TASK);
-   runOnUiThread(()->{toast("Press Install yourself");startActivity(i);});
-  }catch(Exception e){runOnUiThread(()->toast("Update: "+e.getMessage()));
-  }finally{updateDownloading=false;}}).start();
+  new Thread(()->{
+   HttpURLConnection d=null;
+   try{
+    d=(HttpURLConnection)new URL(pendingApk).openConnection();
+    d.setConnectTimeout(15000);d.setReadTimeout(60000);
+    if(d.getResponseCode()!=200)throw new IOException("Download HTTP "+d.getResponseCode());
+    File dir=new File(getCacheDir(),"updates");dir.mkdirs();File f=new File(dir,"TelenorQuizAuto.apk");
+    try(InputStream in=d.getInputStream();FileOutputStream out=new FileOutputStream(f)){byte[]b=new byte[8192];int n;while((n=in.read(b))>0)out.write(b,0,n);}
+    if(!pendingSha.isEmpty()&&!pendingSha.equalsIgnoreCase(sha256(f)))throw new IOException("Update file check failed");
+    Uri uri=Uri.parse("content://com.ibrahim.telenorquizauto.fileprovider/"+f.getName());
+    Intent i=new Intent(Intent.ACTION_VIEW);i.setDataAndType(uri,"application/vnd.android.package-archive");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_ACTIVITY_NEW_TASK);
+    runOnUiThread(()->{toast("Press Install yourself");startActivity(i);});
+   }catch(Exception e){runOnUiThread(()->toast("Update: "+e.getMessage()));
+   }finally{if(d!=null)d.disconnect();updateDownloading=false;}}).start();
  }
  String sha256(File f)throws Exception{MessageDigest m=MessageDigest.getInstance("SHA-256");try(InputStream in=new FileInputStream(f)){byte[]b=new byte[8192];int n;while((n=in.read(b))>0)m.update(b,0,n);}StringBuilder s=new StringBuilder();for(byte x:m.digest())s.append(String.format("%02x",x));return s.toString();}
 }

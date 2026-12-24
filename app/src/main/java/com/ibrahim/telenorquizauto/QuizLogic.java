@@ -12,7 +12,21 @@ public final class QuizLogic {
    if(same)return String.join(" ",java.util.Arrays.copyOf(w,h));}
   return a;}
  public static boolean labelEquals(String s,String target){return cleanLabel(s).equals(norm(target));}
- public static boolean textMatch(String node,String target){ String a=norm(node),b=norm(target); if(a.isEmpty()||b.isEmpty())return false; if(a.equals(b))return true; if(b.length()>=4&&(a.contains(b)||b.contains(a)))return true; return false; }
+ // Safe option matching: exact match (after collapsing doubled labels),
+ // or whole-word match inside a short option label (e.g. "A. Guitar").
+ // Never reverse-matches (b.contains(a)) so short nodes like "a" or "Water"
+ // cannot match "Solar panel" or "Waterwheel", and never matches long
+ // question sentences containing "?".
+ public static boolean textMatch(String node,String target){
+  if(node==null||target==null)return false;
+  if(node.contains("?"))return false;
+  String a=cleanLabel(node),b=cleanLabel(target);
+  if(a.isEmpty()||b.isEmpty())return false;
+  if(a.equals(b))return true;
+  if(b.length()<4)return false;
+  if(a.length()>b.length()+14)return false;
+  return (" "+a+" ").contains(" "+b+" ");
+ }
  public static double similarity(String a,String b){ Set<String>x=new HashSet<>(Arrays.asList(norm(a).split(" "))),y=new HashSet<>(Arrays.asList(norm(b).split(" "))); x.remove("");y.remove(""); if(x.isEmpty()||y.isEmpty())return 0; int n=0; for(String w:x)if(y.contains(w))n++; return (double)n/Math.max(x.size(),y.size()); }
  public static boolean isBlocked(String s){ String a=norm(s); String[] b={"enter otp","otp code","captcha","verify you are human","enter password","pin code","login to continue"}; for(String w:b)if(a.contains(w))return true; return false; }
  // "CLAIM NOW" is also an ad pattern. Blocked everywhere except a
@@ -42,6 +56,14 @@ public final class QuizLogic {
   if(isQuizResult(s))return false; // must tap Claim Now first
   return a.contains("reward added")||a.contains("mbs added")||a.contains("prize added"); }
  public static boolean isFreeMbsScreen(String s){ String a=norm(s); return a.contains("free mbs")&&(a.matches(".*day [0-9].*")||a.contains("availed")||a.contains("reward will be")||a.contains("internet mbs")); }
+ // Real Play & Win quiz / entry / result screen (not Home).
+ public static boolean isQuizScreen(String s){
+  if(s==null||isHomeScreen(s))return false;
+  if(isAlreadyPlayed(s)||isQuizResult(s)||isRewardReceived(s))return true;
+  String a=norm(s);
+  if(!a.contains("play win")&&!a.contains("play and win"))return false;
+  return a.contains("test your skills")||parseQuestionProgress(s)>0||s.contains("?");
+ }
  public static boolean isClaimButton(String s){ String a=cleanLabel(s); if(isForbidden(s))return false; return a.equals("claim")||a.equals("collect")||a.equals("avail")||a.equals("claim reward")||a.equals("collect reward")||a.equals("get reward")||a.equals("collect now"); }
  // Free MBs day rows from screenshots: "DAY n" + "NN MBs" (+ "| Availed").
  // Today's candidate is the lowest day not availed; the page title
@@ -54,34 +76,53 @@ public final class QuizLogic {
     if(a.contains("availed")||a.contains("collected"))availed.add(d);}
    if(!found&&last>0&&(a.contains("availed")||a.contains("collected")))availed.add(last);}
   for(int d:days)if(!availed.contains(d))return d;return -1; }
- public static boolean isTitleOnly(String s){String a=cleanLabel(s);return a.equals("free mbs")||a.equals("play win")||a.equals("home");}
+ public static boolean isTitleOnly(String s){String a=cleanLabel(s);return a.equals("free mbs")||a.equals("play win")||a.equals("play and win")||a.equals("home");}
+ // Header guard: top app-bar titles ("Play & Win", "Free MBs") sit in the
+ // top ~14% of the screen and must never be tapped as Home content tiles.
+ public static boolean isHeaderPosition(int top,int bottom,int screenHeight){
+  if(screenHeight<=0||bottom<=top)return false;
+  return bottom<(int)(screenHeight*0.16);
+ }
  // Splash + partial-load screens seen on real phone 2026-12-24 video:
  // "Ufone Telenor / Ab Aik Network" splash, then "Loading..." over a
  // half-drawn Home. Neither is Home yet and neither may finish the run.
+ // Guard against false positives if a loaded Home/Free MBs/Quiz screen
+ // ever mentions the brand name "Ufone Telenor".
  public static boolean isLoading(String s){String a=norm(s);
   if(a.isEmpty())return true;
   if(a.contains("please wait"))return true;
   if((" "+a+" ").contains(" loading "))return true;
-  if(a.contains("ufone telenor")||a.contains("ab aik network"))return true;
+  if((a.contains("ufone telenor")||a.contains("ab aik network"))
+     &&!isHomeScreen(s)&&!isFreeMbsScreen(s)&&!isQuizScreen(s))return true;
   return false;}
  // Home-recovery decision. WAIT=0 splash/loading/transition, keep waiting;
  // GO=1 Home reached; TAP_HOME=2 bottom nav present, tap Home tab;
- // FINISH=3 only after a long grace with no Home. Never finish instantly
- // on an unknown screen: that was the v2.6 real-phone failure.
- public static final int HOME_WAIT=0,HOME_GO=1,HOME_TAP=2,HOME_FINISH=3;
+ // FINISH=3 only after a long grace with no Home; BACK=4 non-Home screen
+ // without bottom nav (e.g. Settings/Quiz), back out to Home.
+ public static final int HOME_WAIT=0,HOME_GO=1,HOME_TAP=2,HOME_FINISH=3,HOME_BACK=4;
  public static final long HOME_GRACE_MS=35000;
  public static int homeAction(String s,long elapsedMs,int homeTaps){
+  return homeAction(s,elapsedMs,homeTaps,-1);
+ }
+ public static int homeAction(String s,long elapsedMs,int homeTaps,int homeBacks){
   if(isHomeScreen(s))return HOME_GO;
   if(isLoading(s))return elapsedMs>=HOME_GRACE_MS?HOME_FINISH:HOME_WAIT;
   if(elapsedMs>=HOME_GRACE_MS)return HOME_FINISH;
   if(hasBottomNav(s)&&homeTaps<2&&elapsedMs>=2500)return HOME_TAP;
+  if(!hasBottomNav(s)&&homeBacks>=0&&homeBacks<3&&elapsedMs>=2500)return HOME_BACK;
   return HOME_WAIT;}
- public static boolean isPopup(String s){String a=norm(s);return (a.contains("not now")||a.contains("maybe later")||a.contains("skip"))&&!isHomeScreen(s);}
+ // Popup detection: whole-word "skip" only (never "skipping"/"skipper"),
+ // and never on Home or an active Quiz screen.
+ public static boolean isPopup(String s){
+  if(isHomeScreen(s)||isQuizScreen(s))return false;
+  String a=" "+norm(s)+" ";
+  return a.contains(" not now ")||a.contains(" maybe later ")||a.contains(" skip ");
+ }
  public static boolean looksUrdu(String s){if(s==null)return false;int n=0;for(char c:s.toCharArray())if(c>=0x0600&&c<=0x06FF)n++;return n>=8;}
  public static String classify(String s){
   if(isLoading(s))return "Loading";if(isBlocked(s))return "Login";
   if(isFreeMbsScreen(s))return "Free MBs";
-  if(isAlreadyPlayed(s)||norm(s).contains("play win")&&norm(s).contains("test your skills"))return "Play & Win";
+  if(isQuizScreen(s))return "Play & Win";
   if(isHomeScreen(s))return "Home";if(isPopup(s))return "Popup";return "Unknown"; }
  public static String redact(String s){if(s==null)return "";
   return s.replaceAll("\\b0\\d{10}\\b","[phone]").replaceAll("\\+92\\d{10}","[phone]")
@@ -101,7 +142,7 @@ public final class QuizLogic {
  public static boolean needsHomeRecovery(String s){ return !isHomeScreen(s); }
  public static boolean isNav(String s){ String a=norm(s); return a.equals("play win")||a.equals("play and win")||a.contains("test your skills")||a.equals("free mbs")||a.equals("free mb")||a.contains("daily quiz")||a.equals("quiz"); }
  public static boolean isNext(String s){ String a=cleanLabel(s); if(isForbidden(s))return false; return a.equals("next")||a.equals("submit")||a.equals("claim")||a.equals("claim reward")||a.equals("done")||a.equals("continue")||a.equals("play")||a.equals("start quiz"); }
- public static boolean isBackArrow(String s){ String a=cleanLabel(s); if(s!=null&&(s.contains("←")||s.contains("‹")))return true; return a.equals("back")||a.equals("go back")||a.equals("navigate up")||a.equals("previous")||a.equals("back button"); }
+ public static boolean isBackArrow(String s){ String a=cleanLabel(s); if(s!=null&&(s.contains("←")||s.contains("‹")||s.trim().equals("<")))return true; return a.equals("back")||a.equals("go back")||a.equals("navigate up")||a.equals("previous")||a.equals("back button"); }
  public static boolean screenChanged(String before,String after){ return !norm(before).equals(norm(after)); }
  // A content tile is safe to tap only when fully on screen and not hidden
  // behind the bottom navigation bar. bottomBarTop<=0 means "unknown": use
@@ -136,10 +177,13 @@ public final class QuizLogic {
   if(best<0||bestScore<0.45)return -1;
   if(bestScore-second<0.10)return -1;
   return best; }
+ // Supports both "Question 3 of 10" / "Q10/10" and split-node format
+ // seen in Ufone Telenor ("Question | 1/5").
  public static int parseQuestionProgress(String s){
   if(s==null)return 0;
-  Matcher m=Pattern.compile("(?i)(?:question|q)\\s*(\\d{1,2})\\s*(?:/|of)\\s*(\\d{1,2})").matcher(s);
-  if(m.find()){int n=Integer.parseInt(m.group(1)); if(n>=1&&n<=Config.MAX_ANSWERS)return n;}
+  Matcher m=Pattern.compile("(?i)(?:question|q)[\\s|:.-]{0,12}(\\d{1,2})\\s*(?:/|of)\\s*(\\d{1,2})").matcher(s);
+  if(m.find()){int n=Integer.parseInt(m.group(1)),tot=Integer.parseInt(m.group(2));
+   if(n>=1&&n<=Config.MAX_ANSWERS&&tot>=n&&tot<=Config.MAX_ANSWERS)return n;}
   return 0; }
  // Parse Settings.Secure ENABLED_ACCESSIBILITY_SERVICES (colon separated
  // flattened components) and check our service is really listed.
@@ -156,12 +200,22 @@ public final class QuizLogic {
  public static String claimLabel(boolean running,boolean claimed){
   if(claimed)return "Claimed ✓";
   return running?"Claiming…":"Claim MBs"; }
+ // App main button label aware of single-part mode: when Free MBs or
+ // Play & Win is running, show "Cancel" so it is clear how to stop
+ // without implying Claim MBs is also running.
+ public static String claimLabel(boolean running,boolean claimed,int runningMode){
+  if(claimed)return "Claimed ✓";
+  if(!running)return "Claim MBs";
+  return normalizeMode(runningMode)==MODE_ALL?"Claiming…":"Cancel"; }
  public static boolean claimEnabled(boolean claimed){ return !claimed; }
  // Re-check is ALWAYS visible on the main screen, even when Claimed \u2713
  // is showing, so a false claimed can be cleared and re-proved.
  public static boolean recheckVisible(boolean running,boolean claimed){ return true; }
  public static boolean recheckEnabled(boolean running){ return !running; }
  public static String recheckLabel(boolean running){ return running?"Re-checking\u2026":"Re-check"; }
+ // Only show "Re-checking…" when the active run was actually started via Re-check.
+ public static String recheckLabel(boolean running,boolean isRecheck){
+  return (running&&isRecheck)?"Re-checking\u2026":"Re-check"; }
  public static boolean updateAvailable(int remote,int current){ return remote>current; }
  // v2.8 run modes. ALL = main Claim MBs / Re-check / widget (unchanged:
  // Free MBs then Play & Win quiz). FREE / QUIZ = app-only single-part

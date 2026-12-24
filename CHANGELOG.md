@@ -1,4 +1,6 @@
 # Changelog
+## 2.9 (versionCode 15)
+- Gemini audit fix (24 bugs): Play & Win header self-tap loop on quiz screen fixed, Question | 1/5 progress, disabled Next, Q5 Claim race, skip-popup, stale answers date, widget next-day reset, updater provider, and more. Tests 209 passed. Real-phone test pending — not claimed fixed.
 ## 2.8 (versionCode 14)
 - Two app-only buttons under Re-check: "Free MBs" runs only Free MBs automation, then mobile home + stop (no quiz, no answers load). "Play & Win" runs only the quiz automation, then mobile home + stop (no Free MBs).
 - Main Claim MBs, Re-check and widget unchanged (full Free MBs + Quiz). Proof rules unchanged; single-part runs update only that part's proof/failure. Single My Telenor launch and forbidden taps unchanged.
