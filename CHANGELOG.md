@@ -1,5 +1,5 @@
 # Changelog
-## 2.8 (versionCode 14) — planned, not released
+## 2.8 (versionCode 14)
 - Two app-only buttons under Re-check: "Free MBs" runs only Free MBs automation, then mobile home + stop (no quiz, no answers load). "Play & Win" runs only the quiz automation, then mobile home + stop (no Free MBs).
 - Main Claim MBs, Re-check and widget unchanged (full Free MBs + Quiz). Proof rules unchanged; single-part runs update only that part's proof/failure. Single My Telenor launch and forbidden taps unchanged.
 ## 2.7 (versionCode 13)
