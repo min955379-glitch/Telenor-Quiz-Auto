@@ -1,0 +1,5 @@
+// Top-level build file. Fixes C1: standard Gradle build so the project
+// opens and builds in Android Studio (build-manual.sh still works too).
+plugins {
+    id 'com.android.application' version '8.6.1' apply false
+}

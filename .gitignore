@@ -3,3 +3,9 @@ build-test/
 *.keystore
 *.idsig
 *.apk
+
+release-out/
+*.jks
+local.properties
+.idea/
+.DS_Store

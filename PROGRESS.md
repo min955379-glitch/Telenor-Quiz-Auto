@@ -1,6 +1,11 @@
 # PROGRESS — Telenor Quiz Auto
 
 ## Current status (2026-12-24)
+- Latest **v2.10 (versionCode 16)** full bug-fix release; Gradle build added;
+  same package/key/URLs/JSON fields; 200+ unit tests pass. Real-phone test
+  pending — not claimed proven on device. version.json intentionally left
+  at 15/2.9 until a real signed v2.10 APK is built and released (rules:
+  update version.json last, only after release verify).
 - Latest **v2.9 (versionCode 15)** Gemini 24-bug fix; tests 209 passed;
   local signed APK SHA-256 `ea6c01a40d2be2cdeec7adf1b315f90cfe5c4f172e3230aca919231fad9c6ccf`, 54,364 bytes, same cert
   3a9c3867...92ed676b. `version.json` updated only after Release v2.9

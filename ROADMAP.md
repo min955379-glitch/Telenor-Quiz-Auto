@@ -55,6 +55,8 @@ records: see [`PROGRESS.md`](PROGRESS.md).
 
 ## Going on now
 
+- **v2.10 (code 16, 2026-12-24)** — full audit bug-fix release integrated; Gradle build added; tests 200+ passed. Real-phone test pending.
+
 - **v2.9 (code 15, 2026-12-24)** — Gemini 24-bug audit fix integrated; tests 209 passed; signed APK SHA-256 `ea6c01a40d2be2cdeec7adf1b315f90cfe5c4f172e3230aca919231fad9c6ccf`, same key. Real-phone test pending.
 
 - **Real-phone testing of v2.8** — single-part Free MBs and Play & Win

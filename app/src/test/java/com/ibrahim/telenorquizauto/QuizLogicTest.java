@@ -3,7 +3,7 @@ import java.util.*;
 public class QuizLogicTest{static int n=0;static void t(boolean b,String s){n++;if(!b)throw new AssertionError(s);}
 public static void main(String[]a){
  // version single source
- t(Config.VERSION_CODE==15,"versionCode 15");t("2.9".equals(Config.VERSION_NAME),"versionName 2.9");
+ t(Config.VERSION_CODE==16,"versionCode 16");t("2.10".equals(Config.VERSION_NAME),"versionName 2.10");
  t(QuizLogic.updateAvailable(15,14),"update newer");t(!QuizLogic.updateAvailable(15,15),"update same no");t(!QuizLogic.updateAvailable(14,15),"update older no");
  t(Config.MAX_ANSWERS==10,"max 10 answers");
  t(QuizLogic.validAnswerCount(10),"10 ok");t(QuizLogic.validAnswerCount(5),"5 ok");
@@ -227,5 +227,50 @@ public static void main(String[]a){
  t("Play & Win".equals(QuizLogic.singleLabel(QuizLogic.MODE_QUIZ,true,QuizLogic.MODE_FREE,false)),"play label plain while free runs");
  t(QuizLogic.singleEnabled(false,false),"single enabled idle unclaimed");
  t(!QuizLogic.singleEnabled(true,false),"single disabled while any run");
- t(!QuizLogic.singleEnabled(false,true),"single disabled own proof");
+ t(QuizLogic.singleEnabled(false,true),"single enabled own proof for recheck");
+ t(!QuizLogic.singleEnabled(true,true),"single disabled while any run even claimed");
+
+ // v2.10 bug-fix coverage
+ // H6: short answers and long options now match
+ t(QuizLogic.textMatch("A. Yes","Yes"),"short yes in option");
+ t(QuizLogic.textMatch("Solar panel with battery storage system","Solar panel"),"long option matches answer");
+ // H5: whole-word forbidden (rechargeable is NOT forbidden)
+ t(!QuizLogic.isForbidden("Rechargeable battery"),"rechargeable answer not forbidden");
+ t(QuizLogic.isForbidden("Recharge now"),"recharge phrase forbidden");
+ t(QuizLogic.isForbidden("Buy"),"bare buy forbidden");
+ t(QuizLogic.isForbidden("Get loan"),"loan phrase forbidden");
+ t(!QuizLogic.isForbidden("Claim MBs"),"claim mbs not forbidden");
+ // H3: broader login detection
+ t(QuizLogic.isBlocked("Sign in to continue"),"sign in blocked");
+ t(QuizLogic.isBlocked("Enter CNIC"),"cnic blocked");
+ t(QuizLogic.isBlocked("Session expired"),"session expired blocked");
+ t(!QuizLogic.isBlocked("Free MBs DAY 6 Claim"),"free screen not blocked");
+ // H2: broader proof
+ t(QuizLogic.isFreeMbsProof("MBs credited successfully"),"mbs credited proof");
+ t(QuizLogic.isQuizProof("Prize credited"),"prize credited proof");
+ // H1: broader screen detection
+ t(QuizLogic.isFreeMbsScreen("Free MBs Daily free internet DAY 3 100 MBs"),"free mbs variant");
+ t(QuizLogic.isHomeScreen("Hello Ayesha Balance Rs 50 Rewards Home Packages Self Service"),"home rewards variant");
+ // H10: header position 20%
+ t(QuizLogic.isHeaderPosition(0,300,2000),"header in top 20%");
+ t(!QuizLogic.isHeaderPosition(500,700,2000),"content below header");
+ // H12: tripled labels
+ t("claim".equals(QuizLogic.cleanLabel("Claim Claim Claim")),"tripled label collapsed");
+ // H13: bare N/M in quiz context
+ t(QuizLogic.parseQuestionProgress("Play & Win 2/5 Which device?")==2,"bare progress in quiz");
+ // H14: redaction variants
+ t(!QuizLogic.redact("0348-5581969").contains("5581969"),"dashed phone redacted");
+ t(!QuizLogic.redact("Balance: Rs 100").contains("100"),"colon balance redacted");
+ t(!QuizLogic.redact("Rs 100").contains("100"),"integer rs redacted");
+ // H27: timer ticks ignored
+ t(!QuizLogic.screenChangedSignificant("Tomorrow's Reward 08 hrs 47 min","Tomorrow's Reward 08 hrs 46 min"),"timer tick not a change");
+ t(QuizLogic.screenChangedSignificant("Free MBs","Home Rewards Zone"),"real change detected");
+ // C11 guard input sanity: Free MBs screen is not quiz screen
+ t(!QuizLogic.isQuizScreen("Free MBs DAY 6 150 MBs Availed"),"free screen not quiz screen");
+ // M47: short urdu
+ t(QuizLogic.looksUrdu("یہ اردو ہے"),"short urdu detected");
+ t(!QuizLogic.looksUrdu("Home Rewards Zone"),"english not urdu");
+ // H8: shorter question candidate accepted
+ t("What is the national fruit of Pakistan?".equals(QuizLogic.extractQuestionCandidate(Arrays.asList("Play & Win","Guitar","What is the national fruit of Pakistan?","Next"))),"shorter question extracted");
+
  System.out.println("Tests passed: "+n);}}

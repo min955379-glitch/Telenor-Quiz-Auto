@@ -136,8 +136,8 @@ in-app auto-update**:
 ## Build and test
 
 - Build: `./build-manual.sh` (reads version from `Config.java` only).
-- Tests: `./run-tests.sh` — must pass before any release (180 passed at
-  v2.8). The release workflow runs only on a `v*` tag or manual dispatch;
+- Tests: `./run-tests.sh` — must pass before any release (200+ passed at
+  v2.10). The release workflow runs only on a `v*` tag or manual dispatch;
   pushing `version.json` alone does not release.
 - Debug report: long-press the version number in the app. It contains app /
   Android version, screen size, current step, detected screen, both

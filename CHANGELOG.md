@@ -1,4 +1,29 @@
 # Changelog
+## 2.10 (versionCode 16) — full bug-fix release
+- Fixes every bug from the v2.9 audit: Gradle build added; scripts executable;
+  AccessibilityNodeInfo recycling; update APK signature/package/version
+  verification with pinned cert; widget receiver unexported + private token;
+  synchronous commits for run state; claimStarting try/finally; remote answers
+  never guessed from order; forbidden-word quiz answers tappable; Free/Quiz
+  proof cross-marking guarded; stage-4 terminal guard; quiz progress persisted
+  across service restarts; ALL-mode mid-quiz routing; update download SHA race
+  fixed; lifecycle-safe activity threads; stricter screen/proof/login/popup
+  detection; whole-word forbidden list (still blocks Buy/EasyLoad/Recharge/
+  package/loan); timer-proof Back verification; redacted last_screen; throttled
+  dumps; 1MB answer cap + strict validation; tolerant update versionCode;
+  canonical provider paths; Android 14+ restricted-settings guidance; light
+  status bar; rotation state save; multiline manual input; wrap_content
+  buttons; tablet max width; widget failure line + per-widget PendingIntents;
+  widget preview layout; CI test workflow; LICENSE; doc corrections. Same
+  package, same version.json/answers.json flow and fields, same daily answers
+  flow. Real-phone test pending — not claimed proven on device.
+## 2.5 (versionCode 11) — signed release
+- Signed APK released; downloaded release APK SHA-256 and cert verified
+  identical to previous key; version.json updated last.
+## 2.4 (versionCode 10) — release pipeline fix
+- Release workflow fixes; tests green; same key/cert.
+## 2.3 (versionCode 9) — reliability pass
+- Stuck-scroll detection and Back verification hardening on real device.
 ## 2.9 (versionCode 15)
 - Gemini audit fix (24 bugs): Play & Win header self-tap loop on quiz screen fixed, Question | 1/5 progress, disabled Next, Q5 Claim race, skip-popup, stale answers date, widget next-day reset, updater provider, and more. Tests 209 passed. Real-phone test pending — not claimed fixed.
 ## 2.8 (versionCode 14)

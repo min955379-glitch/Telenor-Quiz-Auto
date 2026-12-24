@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
  <string name="app_name">Telenor Quiz Auto</string>
- <string name="accessibility_desc">Reads only the My Telenor quiz screen and taps the correct daily answer. No data is collected or sent.</string>
+ <string name="accessibility_desc">Reads the My Telenor Home, Free MBs and Play &amp; Win quiz screens to tap Claim and the correct daily answer. Checks GitHub over HTTPS for daily answers and updates. No personal data leaves your phone.</string>
  <string name="widget_desc">Claim daily free MBs with one tap.</string>
 </resources>

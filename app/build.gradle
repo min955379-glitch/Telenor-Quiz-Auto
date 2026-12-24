@@ -1,0 +1,32 @@
+plugins {
+    id 'com.android.application'
+}
+android {
+    namespace 'com.ibrahim.telenorquizauto'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.ibrahim.telenorquizauto'
+        minSdk 26
+        targetSdk 35
+        // Single source of truth remains Config.java; these mirror it.
+        versionCode 16
+        versionName '2.10'
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    lint {
+        abortOnError true
+        checkReleaseBuilds true
+    }
+}
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}
