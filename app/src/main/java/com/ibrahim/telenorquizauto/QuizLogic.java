@@ -163,6 +163,50 @@ public final class QuizLogic {
  public static boolean recheckEnabled(boolean running){ return !running; }
  public static String recheckLabel(boolean running){ return running?"Re-checking\u2026":"Re-check"; }
  public static boolean updateAvailable(int remote,int current){ return remote>current; }
+ // v2.8 run modes. ALL = main Claim MBs / Re-check / widget (unchanged:
+ // Free MBs then Play & Win quiz). FREE / QUIZ = app-only single-part
+ // buttons: run only that part, update only that part's proof, then
+ // mobile home + stop. Single-part runs never enter the other part.
+ public static final int MODE_ALL=0,MODE_FREE=1,MODE_QUIZ=2;
+ public static int normalizeMode(int mode){ return (mode==MODE_FREE||mode==MODE_QUIZ)?mode:MODE_ALL; }
+ public static String modeName(int mode){
+  return mode==MODE_FREE?"Free MBs only":mode==MODE_QUIZ?"Play & Win only":"Free MBs + Quiz"; }
+ public static boolean runsFree(int mode){ return normalizeMode(mode)!=MODE_QUIZ; }
+ public static boolean runsQuiz(int mode){ return normalizeMode(mode)!=MODE_FREE; }
+ // Start is blocked only by the proof this mode needs: ALL needs both
+ // parts unclaimed to be worth running (existing doneToday rule), a
+ // single-part button is blocked only by its own part's proof.
+ public static boolean startBlocked(int mode,boolean freeClaimed,boolean quizClaimed){
+  if(mode==MODE_FREE)return freeClaimed;
+  if(mode==MODE_QUIZ)return quizClaimed;
+  return freeClaimed&&quizClaimed; }
+ // First stage of a run. ALL keeps the existing rule exactly (Free proof
+ // already saved, Quiz missing: straight to Play & Win stage 2; else
+ // home recovery -1). Single-part runs always start at home recovery so
+ // the one part is reached from Home / its own screen, never skipped.
+ public static int initialStage(int mode,boolean freeClaimed,boolean quizClaimed){
+  if(mode==MODE_ALL)return (freeClaimed&&!quizClaimed)?2:-1;
+  return -1; }
+ // Stage after My Telenor Home is reached: FREE -> go Free MBs (0),
+ // QUIZ -> go Play & Win (2), ALL -> existing rule (Free proof saved
+ // means go straight to Play & Win, else Free MBs first).
+ public static int homeGoStage(int mode,boolean freeClaimed){
+  if(mode==MODE_QUIZ)return 2;
+  if(mode==MODE_FREE)return 0;
+  return freeClaimed?2:0; }
+ // A single-part run succeeds on its own part's proof alone; the other
+ // part not being claimed is not a failure (it was not run).
+ public static boolean singleSuccess(int mode,boolean freeClaimed,boolean quizClaimed){
+  return (mode==MODE_FREE&&freeClaimed)||(mode==MODE_QUIZ&&quizClaimed); }
+ // App-only single-part button state: proof shows a tick and disables,
+ // running this mode shows an ellipsis, any run disables both buttons.
+ public static String singleLabel(int mode,boolean running,int runningMode,boolean partClaimed){
+  String base=mode==MODE_QUIZ?"Play & Win":"Free MBs";
+  if(partClaimed)return base+" \u2713";
+  if(running&&normalizeMode(runningMode)==mode)return base+"\u2026";
+  return base; }
+ public static boolean singleEnabled(boolean running,boolean partClaimed){
+  return !running&&!partClaimed; }
  // One short failure line for the main screen / widget.
  public static String shortFailure(String s){
   if(s==null||s.trim().isEmpty())return "Something went wrong. Tap to retry.";

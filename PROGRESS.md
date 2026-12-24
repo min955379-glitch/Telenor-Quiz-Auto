@@ -86,3 +86,12 @@ Release: https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/tag/v2.7
 - Tests 139 passed. Build 2.7 code13, 50,268 bytes, SHA-256 56be176a0a894030b339d3dfed294028932e795faca96f3705b46322b2176b8c, cert 3a9c3867...92ed676b same key, package com.ibrahim.telenorquizauto.
 - version.json updated to 2.7/code13 only after Release v2.7 APK re-download, SHA+cert verified.
 - Not tested: real phone claim.
+
+## v2.8 (versionCode 14) — PLANNED, NOT RELEASED (built locally 2026-12-24)
+- Plan: `V2.8-PLAN.md` (Ibrahim approved 2026-12-24). App-only "Free MBs" button runs ONLY Free MBs automation then mobile home/stop, no quiz, no answers load. App-only "Play & Win" button runs ONLY quiz automation then mobile home/stop, no Free MBs.
+- Main Claim MBs, Re-check, widget unchanged (MODE_ALL full run; widget file untouched). Minimal mode parameter (`QuizLogic.MODE_ALL/FREE/QUIZ`, stored `run_mode`) reusing existing stages: FREE home->stage 0/1 only, QUIZ home->stage 2/3 only; wrong-part start screens back out via existing verified Back (capped), never claim the other part. Claimed proof rules unchanged; single-part success = own part proof only (other part never reported failed), single-part failure updates only that part's failure record. Single-launch guard and forbidden/Claim-Now rules unchanged.
+- Single buttons show tick + disabled on own part proof, ellipsis while own mode runs, disabled while any run. Start blocked only by own part proof.
+- Tests: `./run-tests.sh` -> **180 passed** (139 previous + 41 new mode tests: routing stages, start-blocked per part, single success, labels/enabled, ALL rules preserved).
+- Build: `./build-manual.sh` -> Telenor Quiz Auto 2.8 (14), 50,268 bytes, package `com.ibrahim.telenorquizauto`, signing cert SHA-256 `3a9c3867ac3bbd6a57586b2686f3b227274b9d22def94e765c9b0f4392ed676b` same key. Local APK SHA-256 `1f074a7891410e75ae7eb9181bcc93344a03e377769e9700744399e0ae096127`. Dex contains Free MBs / Play & Win button + only-mode strings.
+- NOT released: no push, no GitHub release, `version.json` unchanged (still 2.7/code13). Parent releases, verifies downloaded APK SHA+cert, updates `version.json` last.
+- Not tested: real phone single-part runs / update tap.

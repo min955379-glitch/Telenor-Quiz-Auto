@@ -15,9 +15,16 @@ final class Store{
  static int generation(Context c){return p(c).getInt("claim_generation",0);}
  static int nextGeneration(Context c){int g=generation(c)+1;p(c).edit().putInt("claim_generation",g).apply();return g;}
  static void setLoading(Context c,boolean v){p(c).edit().putBoolean("loading",v).apply();updateWidget(c);}
- static void setActive(Context c,boolean v){
+ // v2.8 run mode of the current/last run (QuizLogic MODE_*). Kept after
+ // the run stops so finish/debug/labels can still read it.
+ static int runMode(Context c){return QuizLogic.normalizeMode(p(c).getInt("run_mode",QuizLogic.MODE_ALL));}
+ static void setActive(Context c,boolean v){setActive(c,v,QuizLogic.MODE_ALL);}
+ static void setActive(Context c,boolean v,int mode){
   SharedPreferences.Editor e=p(c).edit().putBoolean("active",v);
-  if(v){e.putLong("started",System.currentTimeMillis()).putInt("stage",claimedToday(c,"free_mbs_claimed_date")&&!claimedToday(c,"quiz_claimed_date")?2:-1).putBoolean("loading",false).remove("fail_reason").remove("fail_date");}
+  if(v){int m=QuizLogic.normalizeMode(mode);
+   e.putInt("run_mode",m).putLong("started",System.currentTimeMillis())
+    .putInt("stage",QuizLogic.initialStage(m,claimedToday(c,"free_mbs_claimed_date"),claimedToday(c,"quiz_claimed_date")))
+    .putBoolean("loading",false).remove("fail_reason").remove("fail_date");}
   e.apply();updateWidget(c);}
  static void setFailure(Context c,String reason){
   p(c).edit().putBoolean("active",false).putBoolean("loading",false)
@@ -35,6 +42,10 @@ final class Store{
   boolean wasDone=doneToday(c);
   SharedPreferences.Editor e=p(c).edit().putString(k,today());
   e.remove("fail_reason").remove("fail_date");
+  // Proof clears only that part's saved failure; the other part is
+  // untouched (single-part runs update only their own part).
+  if("free_mbs_claimed_date".equals(k))e.remove("free_fail").remove("free_fail_date");
+  if("quiz_claimed_date".equals(k))e.remove("quiz_fail").remove("quiz_fail_date");
   e.apply();updateWidget(c);
   if(doneToday(c)&&!wasDone)vibrate(c);}
  static boolean claimedToday(Context c,String k){return today().equals(p(c).getString(k,""));}

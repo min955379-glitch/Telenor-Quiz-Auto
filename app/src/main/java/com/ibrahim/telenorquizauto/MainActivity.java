@@ -8,7 +8,7 @@ public class MainActivity extends Activity{
  long lastUpdateCheck=0; String pendingApk="",pendingSha="",pendingName="";
  TextView claimInfo,answersInfo,failLine,moreChevron,updateInfo;
  LinearLayout updateCard;
- Button claimBtn,recheckBtn;
+ Button claimBtn,recheckBtn,freeBtn,playBtn;
  LinearLayout setupCard,moreBody;
  EditText manual;
  final Handler poll=new Handler(Looper.getMainLooper());
@@ -92,6 +92,19 @@ public class MainActivity extends Activity{
   recheckBtn=btn("Re-check",dark?0xFF22304D:0xFFF1E8D2,text);recheckBtn.setTextSize(17);
   root.addView(recheckBtn,lp(-1,dp(56),12));
   recheckBtn.setOnClickListener(v->onRecheckTap());
+  // App-only single-part buttons (v2.8): Free MBs runs only Free MBs,
+  // Play & Win runs only the quiz. Main Claim / Re-check / widget above
+  // and outside the app are unchanged.
+  LinearLayout singleRow=new LinearLayout(this);
+  freeBtn=btn("Free MBs",dark?0xFF22304D:0xFFF1E8D2,text);freeBtn.setTextSize(16);
+  playBtn=btn("Play & Win",dark?0xFF22304D:0xFFF1E8D2,text);playBtn.setTextSize(16);
+  LinearLayout.LayoutParams half=new LinearLayout.LayoutParams(0,dp(56),1);
+  LinearLayout.LayoutParams halfGap=new LinearLayout.LayoutParams(0,dp(56),1);
+  halfGap.leftMargin=dp(12);
+  singleRow.addView(freeBtn,half);singleRow.addView(playBtn,halfGap);
+  root.addView(singleRow,lp(-1,-2,12));
+  freeBtn.setOnClickListener(v->onSingleTap(QuizLogic.MODE_FREE));
+  playBtn.setOnClickListener(v->onSingleTap(QuizLogic.MODE_QUIZ));
   failLine=tv("",14,dark?0xFFF0B4A6:0xFFB3261E,false);
   failLine.setGravity(Gravity.CENTER);
   root.addView(failLine,lp(-1,-2,10));
@@ -143,7 +156,7 @@ public class MainActivity extends Activity{
   return "Telenor Quiz Auto "+Config.VERSION_NAME+" ("+Config.VERSION_CODE+")"
   +"\nAndroid: "+Build.VERSION.RELEASE+" ("+Build.VERSION.SDK_INT+") "+Build.MANUFACTURER+" "+Build.MODEL
   +"\nScreen: "+dm.widthPixels+"x"+dm.heightPixels+" density "+dm.density+" fontScale "+getResources().getConfiguration().fontScale
-  +"\nRunning: "+Store.running(this)+" stage "+Store.stage(this)
+  +"\nRunning: "+Store.running(this)+" stage "+Store.stage(this)+" mode "+QuizLogic.modeName(Store.runMode(this))
   +"\nDetected screen: "+Store.p(this).getString("detected_screen","-")
   +"\nAccessibility really ON: "+A11yCheck.reallyOn(this)
   +"\nFree MBs proof today: "+Store.claimedToday(this,"free_mbs_claimed_date")+" fail: "+Store.partFailure(this,"free")
@@ -170,6 +183,17 @@ public class MainActivity extends Activity{
    recheckBtn.setEnabled(QuizLogic.recheckEnabled(run));
    recheckBtn.setText(QuizLogic.recheckLabel(run));
    recheckBtn.setAlpha(run?0.55f:1f);
+  }
+  if(freeBtn!=null&&playBtn!=null){
+   int runMode=Store.runMode(this);
+   boolean freeDone=Store.claimedToday(this,"free_mbs_claimed_date");
+   boolean quizDone=Store.claimedToday(this,"quiz_claimed_date");
+   freeBtn.setText(QuizLogic.singleLabel(QuizLogic.MODE_FREE,run,runMode,freeDone));
+   playBtn.setText(QuizLogic.singleLabel(QuizLogic.MODE_QUIZ,run,runMode,quizDone));
+   freeBtn.setEnabled(QuizLogic.singleEnabled(run,freeDone));
+   playBtn.setEnabled(QuizLogic.singleEnabled(run,quizDone));
+   freeBtn.setAlpha(freeBtn.isEnabled()?1f:0.55f);
+   playBtn.setAlpha(playBtn.isEnabled()?1f:0.55f);
   }
   String fail=Store.failure(this);
   failLine.setText(fail);failLine.setVisibility(fail.isEmpty()?View.GONE:View.VISIBLE);
@@ -213,6 +237,19 @@ public class MainActivity extends Activity{
    Store.setFailure(this,"Accessibility is starting. Tap Re-check again.");refresh();return;}
   // Clears false claimed proof inside beginClaim(true), then full run.
   QuizAccessibilityService.instance.beginClaim(true);
+  refresh();
+ }
+ void onSingleTap(int mode){
+  if(manual!=null)Store.p(this).edit().putString("manual",manual.getText().toString()).apply();
+  boolean partDone=Store.claimedToday(this,
+   mode==QuizLogic.MODE_FREE?"free_mbs_claimed_date":"quiz_claimed_date");
+  if(partDone){refresh();return;}
+  if(Store.running(this)){toast("Already checking\u2026");refresh();return;}
+  if(!A11yCheck.reallyOn(this)){
+   refresh();toast("Turn ON Accessibility first \u2014 see setup above.");return;}
+  if(QuizAccessibilityService.instance==null){
+   Store.setFailure(this,"Accessibility is starting. Tap again.");refresh();return;}
+  QuizAccessibilityService.instance.beginClaim(mode);
   refresh();
  }
  void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}

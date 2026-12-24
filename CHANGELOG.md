@@ -1,4 +1,7 @@
 # Changelog
+## 2.8 (versionCode 14) — planned, not released
+- Two app-only buttons under Re-check: "Free MBs" runs only Free MBs automation, then mobile home + stop (no quiz, no answers load). "Play & Win" runs only the quiz automation, then mobile home + stop (no Free MBs).
+- Main Claim MBs, Re-check and widget unchanged (full Free MBs + Quiz). Proof rules unchanged; single-part runs update only that part's proof/failure. Single My Telenor launch and forbidden taps unchanged.
 ## 2.7 (versionCode 13)
 - Real-phone video fix: My Telenor splash ("Ufone Telenor / Ab Aik Network") and "Loading..." partial Home are now waited for, not treated as failure. Home recovery waits up to 35s, taps Home tab max 2, finishes only after grace. Doubled text+description labels handled. Answers-load failure no longer stops Free MBs claim.
 ## 2.6 (versionCode 12)

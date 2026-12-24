@@ -5,14 +5,24 @@ public class QuizAccessibilityService extends AccessibilityService{
  // Widget/app start without opening Telenor Quiz Auto: the running
  // Accessibility service loads answers and launches My Telenor itself.
  private boolean claimStarting=false;private int launchedGeneration=-1;
- synchronized boolean beginClaim(){return beginClaim(false);}
+ synchronized boolean beginClaim(){return beginClaim(false,QuizLogic.MODE_ALL);}
+ // App-only single-part buttons (v2.8): MODE_FREE runs only Free MBs,
+ // MODE_QUIZ runs only the Play & Win quiz. Main Claim / Re-check /
+ // widget stay MODE_ALL, unchanged.
+ synchronized boolean beginClaim(int mode){return beginClaim(false,mode);}
  // forceRecheck=true: even if Claimed \u2713 is showing, clear saved proof
  // for both parts and run the full Free MBs + Quiz check/claim again.
  // Proof is cleared only after Accessibility + My Telenor checks pass.
- synchronized boolean beginClaim(boolean forceRecheck){
+ synchronized boolean beginClaim(boolean forceRecheck){return beginClaim(forceRecheck,QuizLogic.MODE_ALL);}
+ synchronized boolean beginClaim(boolean forceRecheck,int mode){
   Store.migrate(this);
+  final int runMode=QuizLogic.normalizeMode(mode);
   if(claimStarting||Store.running(this))return false;
-  if(!forceRecheck&&Store.doneToday(this))return false;
+  // Blocked only by the proof this mode needs (ALL: both, as before;
+  // single-part: only its own part, the other part is not run).
+  if(!forceRecheck&&QuizLogic.startBlocked(runMode,
+   Store.claimedToday(this,"free_mbs_claimed_date"),
+   Store.claimedToday(this,"quiz_claimed_date")))return false;
   if(!A11yCheck.reallyOn(this)){Store.setFailure(this,"Accessibility is OFF. Turn it ON first.");return false;}
   Intent i=getPackageManager().getLaunchIntentForPackage(Config.TELENOR_PACKAGE);
   if(i==null){Store.setFailure(this,"My Telenor app not found.");Store.log(this,"My Telenor not installed");return false;}
@@ -22,10 +32,14 @@ public class QuizAccessibilityService extends AccessibilityService{
   // Single-launch guard: mark this generation launched BEFORE startActivity.
   // No code path relaunches My Telenor again during this run.
   launchedGeneration=gen;relaunches=0;
-  Store.setActive(this,true);startLoop();
+  Store.setActive(this,true,runMode);startLoop();
   i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-  startActivity(i);claimStarting=false;toast("Claiming… Do not touch screen.");
-  Store.log(this,"My Telenor opened once; work started immediately");
+  startActivity(i);claimStarting=false;
+  toast(runMode==QuizLogic.MODE_FREE?"Claiming Free MBs\u2026 Do not touch screen."
+   :runMode==QuizLogic.MODE_QUIZ?"Playing Play & Win\u2026 Do not touch screen."
+   :"Claiming\u2026 Do not touch screen.");
+  Store.log(this,"My Telenor opened once; work started immediately ("+QuizLogic.modeName(runMode)+")");
+  if(runMode==QuizLogic.MODE_FREE)return true; // Free only: no quiz, no answers load
   // Load answers in parallel; Free MBs work does not wait for network.
   new Thread(()->{
    try{
@@ -123,28 +137,39 @@ public class QuizAccessibilityService extends AccessibilityService{
     escalateBack(nodes,root,screen);return;
    }else return; // still waiting for the change
   }
+  int mode=Store.runMode(this);
+  // Single-part runs never touch the other part: a Free-only run that
+  // lands on the Play & Win proof screen backs out via home recovery
+  // without marking Quiz proof, and a Quiz-only run on the Free MBs
+  // screen backs out without claiming Free MBs.
+  if(mode==QuizLogic.MODE_FREE&&stage<=1&&QuizLogic.isAlreadyPlayed(screen)){
+   Store.setStage(this,-1);homeRecovery(nodes,root,screen);return;}
+  if(mode==QuizLogic.MODE_QUIZ&&stage==2&&QuizLogic.isFreeMbsScreen(screen)){
+   Store.setStage(this,-1);homeRecovery(nodes,root,screen);return;}
   // Already-played / win proof screens only. A tapped button is not proof.
-  if(QuizLogic.isAlreadyPlayed(screen)){Store.markClaimed(this,"quiz_claimed_date");Store.log(this,"Quiz already claimed (proof screen)");afterQuizProof(screen);return;}
+  // Free-only runs never mark Quiz proof (guarded above / by mode here).
+  if(mode!=QuizLogic.MODE_FREE&&QuizLogic.isAlreadyPlayed(screen)){Store.markClaimed(this,"quiz_claimed_date");Store.log(this,"Quiz already claimed (proof screen)");afterQuizProof(screen);return;}
   // YOU WON + Claim Now is NOT proof yet: tap Claim Now (navy button).
-  if(stage>=2&&QuizLogic.isQuizResult(screen)){
+  if(mode!=QuizLogic.MODE_FREE&&stage>=2&&QuizLogic.isQuizResult(screen)){
    for(AccessibilityNodeInfo n:nodes){String t=text(n);
     if(QuizLogic.claimNowAllowed(t,screen,true)&&tapSafeNode(n,root,false,true)){quizClaimTried++;mark(900);Store.log(this,"Quiz result: tapped Claim Now");return;}}
    return; // wait, never mark claimed here
   }
   // Congratulations / received reward: proof. Tap X top-right, then home.
-  if(stage>=2&&QuizLogic.isRewardReceived(screen)){
+  if(mode!=QuizLogic.MODE_FREE&&stage>=2&&QuizLogic.isRewardReceived(screen)){
    Store.markClaimed(this,"quiz_claimed_date");Store.log(this,"Quiz reward received (proof)");
    if(tapCloseX(nodes,root)){pendingQuizClose=true;mark(700);Store.log(this,"Tapped X on reward screen");return;}
    afterQuizProof(screen);return;
   }
-  if(pendingQuizClose){pendingQuizClose=false;afterQuizProof(screen);return;}
-  if(stage>=2&&answered>0&&QuizLogic.isQuizProof(screen)){Store.markClaimed(this,"quiz_claimed_date");Store.log(this,"Quiz win proof screen");afterQuizProof(screen);return;}
+  if(pendingQuizClose&&mode!=QuizLogic.MODE_FREE){pendingQuizClose=false;afterQuizProof(screen);return;}
+  if(mode!=QuizLogic.MODE_FREE&&stage>=2&&answered>0&&QuizLogic.isQuizProof(screen)){Store.markClaimed(this,"quiz_claimed_date");Store.log(this,"Quiz win proof screen");afterQuizProof(screen);return;}
   // No-progress retry: handler loop re-checks; after 12s static, retry once
   // per count (small scroll) and give up honestly after 3 retries.
   if(now-lastProgressAt>12000&&now-lastTap>12000){
    if(noProgressRetries>=3){
-    if(stage<=1){Store.log(this,"No progress in Free MBs, trying Play & Win");backToPlay(screen);}
-    else finish("Stopped: screen not moving. Send debug report.");
+    if(stage<=1){Store.log(this,"No progress in Free MBs");
+     freeDone(screen,"Stopped: screen not moving in Free MBs. Send debug report.");}
+    else quizFinish("Stopped: screen not moving. Send debug report.");
     return;
    }
    noProgressRetries++;lastProgressAt=now;Store.log(this,"Retry "+noProgressRetries+"/3: screen static");
@@ -157,11 +182,28 @@ public class QuizAccessibilityService extends AccessibilityService{
   quizStage(nodes,root,screen,texts,now);
  }
  private void homeRecovery(List<AccessibilityNodeInfo> nodes,AccessibilityNodeInfo root,String screen){
+  int mode=Store.runMode(this);
   // Reopened already on a work screen: route there, do not demand Home.
-  if(QuizLogic.isFreeMbsScreen(screen)){Store.setStage(this,1);Store.log(this,"Already on Free MBs screen");return;}
+  // Quiz-only runs never enter the Free MBs stage (back out below).
+  if(mode!=QuizLogic.MODE_QUIZ&&QuizLogic.isFreeMbsScreen(screen)){Store.setStage(this,1);Store.log(this,"Already on Free MBs screen");return;}
   long elapsed=System.currentTimeMillis()-stageSince;
   int action=QuizLogic.homeAction(screen,elapsed,homeTaps);
-  if(action==QuizLogic.HOME_GO){Store.setStage(this,Store.claimedToday(this,"free_mbs_claimed_date")?2:0);Store.log(this,"Home reached; scrolling to Rewards Zone if needed");return;}
+  if(action==QuizLogic.HOME_GO){Store.setStage(this,QuizLogic.homeGoStage(mode,Store.claimedToday(this,"free_mbs_claimed_date")));Store.log(this,"Home reached; scrolling to Rewards Zone if needed");return;}
+  // Quiz-only run reopened on the Play & Win / quiz screen: go straight
+  // to the quiz stage, no Free MBs detour.
+  if(mode==QuizLogic.MODE_QUIZ&&(QuizLogic.norm(screen).contains("test your skills")||answerVisible(nodes))){
+   Store.setStage(this,2);Store.log(this,"Already on Play & Win / quiz screen");return;}
+  // Single-part run reopened on the other part's screen: Back out to
+  // Home (verified/escalated by the back machinery, capped), then route
+  // to this run's part only. Never claim the other part.
+  boolean wrongPart=(mode==QuizLogic.MODE_QUIZ&&QuizLogic.isFreeMbsScreen(screen))
+   ||(mode==QuizLogic.MODE_FREE&&(QuizLogic.isAlreadyPlayed(screen)||QuizLogic.isQuizResult(screen)
+      ||QuizLogic.isRewardReceived(screen)||QuizLogic.norm(screen).contains("test your skills")));
+  if(wrongPart){
+   if(homeBacks>=3){finish("Stopped: could not reach My Telenor Home. Send debug report.");return;}
+   homeBacks++;
+   initiateBack(screen,mode==QuizLogic.MODE_QUIZ?"Back from Free MBs for Play & Win":"Back from Play & Win for Free MBs");
+   return;}
   if(action==QuizLogic.HOME_TAP){
    homeTaps++;
    if(tapExact(nodes,root,"home",true))Store.log(this,"Tapped Home tab ("+homeTaps+"/2)");
@@ -178,8 +220,8 @@ public class QuizAccessibilityService extends AccessibilityService{
  private void freeStage(List<AccessibilityNodeInfo> nodes,AccessibilityNodeInfo root,String screen,int stage){
   if(QuizLogic.isFreeMbsScreen(screen)){
    Store.setStage(this,1);
-   if(QuizLogic.isFreeMbsProof(screen)){Store.markClaimed(this,"free_mbs_claimed_date");Store.log(this,"Free MBs already claimed (proof screen)");toast("Free MBs already claimed");backToPlay(screen);return;}
-   if(freeClaimTried>=2){Store.setPartFailure(this,"free","Free MBs failed: no proof after tap.");Store.log(this,"Free MBs: tapped but no proof screen, NOT marked claimed");backToPlay(screen);return;}
+   if(QuizLogic.isFreeMbsProof(screen)){Store.markClaimed(this,"free_mbs_claimed_date");Store.log(this,"Free MBs already claimed (proof screen)");toast("Free MBs already claimed");freeDone(screen,null);return;}
+   if(freeClaimTried>=2){Store.setPartFailure(this,"free","Free MBs failed: no proof after tap.");Store.log(this,"Free MBs: tapped but no proof screen, NOT marked claimed");freeDone(screen,"Free MBs failed: no proof after tap.");return;}
    for(AccessibilityNodeInfo n:nodes){String t=text(n);
     if((QuizLogic.isClaimButton(t)||QuizLogic.claimNowAllowed(t,screen,false))&&tapSafeNode(n,root,false,true)){mark(1200);freeClaimTried++;Store.log(this,"Free MBs: clicked "+t+" (waiting for proof)");return;}}
    // CLAIM may be below fold (Day 6/7): scroll down fast, check each scroll.
@@ -193,7 +235,7 @@ public class QuizAccessibilityService extends AccessibilityService{
    }
    if(freeClaimTried>0)return; // wait for proof / no-progress retry handles it
    if(scrolls<3&&stuckScrolls<2){scrolls++;scrollStep(root,screen);mark(550);Store.log(this,"Free MBs: scrolling, checking each scroll ("+scrolls+")");return;}
-   backToPlay(screen);return;
+   freeDone(screen,"Free MBs failed: claim button not found.");return;
   }
   // Home: tap Free MBs tile only when fully visible above the bottom bar.
   AccessibilityNodeInfo tile=findExact(nodes,"free mbs");
@@ -201,10 +243,10 @@ public class QuizAccessibilityService extends AccessibilityService{
   if(tile!=null){
    if(tileVisible(tile,root)){if(tap(tile)){Store.setStage(this,1);mark(900);Store.log(this,"Opened Free MBs");}return;}
    if(scrolls<6&&stuckScrolls<2){scrolls++;scrollStep(root,screen);mark(1300);Store.log(this,"Free MBs tile behind bottom bar, scrolling to reveal ("+scrolls+")");return;}
-   Store.log(this,"Free MBs tile still not safely visible, trying Play & Win");Store.setStage(this,2);return;
+   Store.log(this,"Free MBs tile still not safely visible");giveUpFree("Stopped: Free MBs tile not safely visible. Send debug report.");return;
   }
   if(scrolls<6&&stuckScrolls<2){scrolls++;scrollStep(root,screen);mark(550);Store.log(this,"Scrolling to Rewards Zone, checking each scroll ("+scrolls+")");return;}
-  Store.log(this,"Free MBs tile not found, trying Play & Win");Store.setStage(this,2);
+  Store.log(this,"Free MBs tile not found");giveUpFree("Stopped: Free MBs tile not found. Send debug report.");
  }
  private void playStage(List<AccessibilityNodeInfo> nodes,AccessibilityNodeInfo root,String screen,String low){
   AccessibilityNodeInfo tile=findContains(nodes,"test your skills");
@@ -217,24 +259,24 @@ public class QuizAccessibilityService extends AccessibilityService{
     return;
    }
    if(scrolls<6&&stuckScrolls<2){scrolls++;scrollStep(root,screen);mark(1300);Store.log(this,"Play & Win tile behind bottom bar, scrolling to reveal ("+scrolls+")");return;}
-   finish("Stopped: Play & Win tile not safely visible. Send debug report.");return;
+   quizFinish("Stopped: Play & Win tile not safely visible. Send debug report.");return;
   }
   if(answerVisible(nodes)){Store.setStage(this,3);return;}
   // Quiz entry screen with a Start/Play button and no question yet.
   for(AccessibilityNodeInfo n:nodes){String t=text(n),a=QuizLogic.cleanLabel(t);
    if((a.equals("start quiz")||a.equals("start")||a.equals("play now"))&&tapSafeNode(n,root,false)){Store.setStage(this,3);mark(900);Store.log(this,"Clicked quiz entry: "+t);return;}}
   if(scrolls<6&&stuckScrolls<2){scrolls++;scrollStep(root,screen);mark(550);Store.log(this,"Scrolling to Play & Win, checking each scroll ("+scrolls+")");return;}
-  finish("Stopped: Play & Win / quiz not found. Send debug report.");
+  quizFinish("Stopped: Play & Win / quiz not found. Send debug report.");
  }
  private void quizStage(List<AccessibilityNodeInfo> nodes,AccessibilityNodeInfo root,String screen,List<String> texts,long now){
   JSONArray ans=Store.answers(this);
-  if(ans.length()==0){finish("Stopped: no answers loaded.");return;}
+  if(ans.length()==0){quizFinish("Stopped: no answers loaded.");return;}
   if(answered>=ans.length()){
-   if(quizClaimTried>=2){finish("Answers done, but no win proof screen seen. NOT marked claimed. Check My Telenor yourself.");return;}
+   if(quizClaimTried>=2){quizFinish("Answers done, but no win proof screen seen. NOT marked claimed. Check My Telenor yourself.");return;}
    for(AccessibilityNodeInfo n:nodes){String t=text(n);
     if((QuizLogic.isNext(t)||QuizLogic.claimNowAllowed(t,screen,true))&&tapSafeNode(n,root,false,true)){quizClaimTried++;mark(900);Store.log(this,"Clicked: "+t+" (waiting for win proof)");return;}}
    if(quizClaimTried>0)return;
-   finish("Answers done, no Claim/Next button found. NOT marked claimed. Check My Telenor yourself.");return;
+   quizFinish("Answers done, no Claim/Next button found. NOT marked claimed. Check My Telenor yourself.");return;
   }
   String candidate=QuizLogic.extractQuestionCandidate(texts);
   String candNorm=QuizLogic.norm(candidate);
@@ -264,7 +306,7 @@ public class QuizAccessibilityService extends AccessibilityService{
      if((a.equals("start quiz")||a.equals("play")||a.equals("start"))&&tapSafeNode(n,root,false)){mark(2000);Store.log(this,"Clicked: "+t);return;}}
    }
    if(unsureSince==0)unsureSince=now;
-   if(now-unsureSince>7000)finish("Stopped: question did not match today's answers safely. Not guessing.");
+   if(now-unsureSince>7000)quizFinish("Stopped: question did not match today's answers safely. Not guessing.");
    return;
   }
   unsureSince=0;
@@ -272,7 +314,7 @@ public class QuizAccessibilityService extends AccessibilityService{
   if(progress>0&&progress-1!=idx)Store.log(this,"Note: screen says Q"+progress+", question_text matched Q"+(idx+1)+"; trusting question_text");
   JSONObject o=ans.optJSONObject(idx);
   String correct=o==null?"":o.optString("correct_text");
-  if(correct.trim().isEmpty()){finish("Stopped: answer Q"+(idx+1)+" is empty.");return;}
+  if(correct.trim().isEmpty()){quizFinish("Stopped: answer Q"+(idx+1)+" is empty.");return;}
   List<AccessibilityNodeInfo> hits=new ArrayList<>();
   for(AccessibilityNodeInfo n:nodes){String t=text(n);
    if(!QuizLogic.isForbidden(t)&&QuizLogic.textMatch(t,correct))hits.add(n);}
@@ -282,18 +324,18 @@ public class QuizAccessibilityService extends AccessibilityService{
    for(AccessibilityNodeInfo u:uniq){Rect q=new Rect();u.getBoundsInScreen(q);
     if(Math.abs(q.centerX()-r.centerX())<40&&Math.abs(q.centerY()-r.centerY())<40)dup=true;}
    if(!dup)uniq.add(n);}
-  if(uniq.size()>1){finish("Stopped: answer '"+correct+"' matches more than one option. Not guessing.");return;}
+  if(uniq.size()>1){quizFinish("Stopped: answer '"+correct+"' matches more than one option. Not guessing.");return;}
   if(uniq.size()==1){
    if(!tapSafeNode(uniq.get(0),root,false)){
     if(scrolls<3&&stuckScrolls<2){scrolls++;scrollStep(root,screen);mark(1300);Store.log(this,"Answer option not safely visible, scrolling ("+scrolls+")");return;}
-    finish("Stopped: answer option not safely visible. Send debug report.");return;
+    quizFinish("Stopped: answer option not safely visible. Send debug report.");return;
    }
    usedAnswers.add(idx);answered++;awaitingNext=true;lastQuestionNorm=candNorm;scrolls=0;
    mark(650);Store.log(this,"Clicked answer Q"+(idx+1)+" ("+answered+"/"+ans.length()+"): "+correct);return;
   }
   // Correct option not on screen yet: scroll-check, then stop unsure.
   if(scrolls<3&&stuckScrolls<2){scrolls++;scrollStep(root,screen);mark(1300);Store.log(this,"Answer option not visible, scrolling ("+scrolls+")");return;}
-  finish("Stopped: correct option '"+correct+"' not found on screen. Not guessing.");
+  quizFinish("Stopped: correct option '"+correct+"' not found on screen. Not guessing.");
  }
  // --- Back with verification + escalation ---
  private void initiateBack(String screen,String why){
@@ -318,11 +360,36 @@ public class QuizAccessibilityService extends AccessibilityService{
   if(backStep==3){backStep=0;finish("Stopped: Back did not change the screen. Send debug report.");return;}
   backStep=0;finish("Stopped: Back did not change the screen. Send debug report.");
  }
+ // Free MBs part finished (proof or terminal failure). ALL: existing
+ // route on to Play & Win. FREE-only: mobile home + stop, Quiz untouched.
+ private void freeDone(String screen,String failMsg){
+  if(Store.runMode(this)==QuizLogic.MODE_FREE){
+   if(Store.claimedToday(this,"free_mbs_claimed_date"))
+    goHomeFinish("Done. Free MBs only. Back to mobile home.");
+   else{Store.setPartFailure(this,"free",failMsg);goHomeFinish(failMsg);}
+   return;}
+  backToPlay(screen);}
+ // Free MBs tile give-up on Home. ALL: existing route (stage 2, still on
+ // Home, Play & Win next). FREE-only: record Free failure, home + stop.
+ private void giveUpFree(String failMsg){
+  if(Store.runMode(this)==QuizLogic.MODE_FREE){
+   Store.setPartFailure(this,"free",failMsg);goHomeFinish(failMsg);return;}
+  Store.setStage(this,2);}
+ // Quiz part terminal failure. ALL: existing finish (stay, reason shown).
+ // QUIZ-only: record Quiz failure only, mobile home + stop, Free untouched.
+ private void quizFinish(String msg){
+  if(Store.runMode(this)==QuizLogic.MODE_QUIZ){
+   if(!Store.claimedToday(this,"quiz_claimed_date"))Store.setPartFailure(this,"quiz",msg);
+   goHomeFinish(msg);return;}
+  finish(msg);}
  private void backToPlay(){backToPlay(lastScreen);}
  private void backToPlay(String screen){
   if(Store.claimedToday(this,"quiz_claimed_date")){finish(Store.doneToday(this)?"Done.":"Quiz claimed, Free MBs failed. Tap to retry Free MBs.");return;}
   Store.setStage(this,2);initiateBack(screen,"Back to home for Play & Win");}
  private void afterQuizProof(String screen){
+  int mode=Store.runMode(this);
+  if(mode==QuizLogic.MODE_QUIZ){goHomeFinish("Done. Play & Win only. Back to mobile home.");return;}
+  if(mode==QuizLogic.MODE_FREE){Store.setStage(this,-1);return;} // unreachable: quiz proof guarded by mode
   if(Store.doneToday(this)){toast("Claimed ✓");goMobileHomeStop();return;}
   toast("Quiz claimed — Free MBs still needed");
   Store.setStage(this,-1);initiateBack(screen,"Back to Home for Free MBs");}
@@ -340,17 +407,30 @@ public class QuizAccessibilityService extends AccessibilityService{
    for(AccessibilityNodeInfo n:nodes)if(QuizLogic.textMatch(text(n),c))return true;}
   return false;}
  private void toast(String s){handler.post(()->Toast.makeText(this,s,Toast.LENGTH_SHORT).show());}
- private void goMobileHomeStop(){mark(1200);performGlobalAction(GLOBAL_ACTION_HOME);Store.setStage(this,4);finish("Done. Back to mobile home.");}
+ private void goMobileHomeStop(){goHomeFinish("Done. Back to mobile home.");}
+ private void goHomeFinish(String s){mark(1200);performGlobalAction(GLOBAL_ACTION_HOME);Store.setStage(this,4);finish(s);}
  private void finish(String s){
+  int mode=Store.runMode(this);
+  boolean free=Store.claimedToday(this,"free_mbs_claimed_date");
+  boolean quiz=Store.claimedToday(this,"quiz_claimed_date");
+  // Single-part success: this part's proof alone is success. The other
+  // part was not run, so it is never reported failed and its proof /
+  // failure records stay untouched.
+  if(QuizLogic.singleSuccess(mode,free,quiz)){
+   Store.setActive(this,false);Store.log(this,s);
+   toast(mode==QuizLogic.MODE_FREE?"Free MBs claimed ✓":"Quiz claimed ✓");return;}
+  // Single-part failure updates only that part's failure record.
+  if(mode==QuizLogic.MODE_FREE&&!free)Store.setPartFailure(this,"free",s);
+  if(mode==QuizLogic.MODE_QUIZ&&!quiz)Store.setPartFailure(this,"quiz",s);
   // Claimed ✓ only on proof (doneToday). Every other finish is a
   // retryable failure with one short reason shown in app + widget.
-  if(Store.doneToday(this))Store.setActive(this,false);
-  else if(Store.claimedToday(this,"quiz_claimed_date")&&!Store.claimedToday(this,"free_mbs_claimed_date"))
+  if(free&&quiz)Store.setActive(this,false);
+  else if(quiz&&!free)
    Store.setFailure(this,"Quiz claimed, Free MBs failed. Tap to retry Free MBs.");
-  else if(Store.claimedToday(this,"free_mbs_claimed_date")&&!Store.claimedToday(this,"quiz_claimed_date"))
+  else if(free&&!quiz)
    Store.setFailure(this,"Free MBs claimed, Quiz failed. Tap to retry Quiz.");
   else Store.setFailure(this,s);
-  Store.log(this,s);toast(Store.doneToday(this)?"Claimed ✓":QuizLogic.shortFailure(s));}
+  Store.log(this,s);toast((free&&quiz)?"Claimed ✓":QuizLogic.shortFailure(s));}
  private void mark(long wait){lastTap=System.currentTimeMillis();nextAllowed=lastTap+wait;lastProgressAt=lastTap;}
  private AccessibilityNodeInfo findExact(List<AccessibilityNodeInfo> nodes,String target){
   for(AccessibilityNodeInfo n:nodes){String t=text(n);if(!QuizLogic.isForbidden(t)&&QuizLogic.labelEquals(t,target))return n;}return null;}

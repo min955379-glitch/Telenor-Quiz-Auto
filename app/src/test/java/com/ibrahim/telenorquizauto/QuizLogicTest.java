@@ -3,7 +3,7 @@ import java.util.*;
 public class QuizLogicTest{static int n=0;static void t(boolean b,String s){n++;if(!b)throw new AssertionError(s);}
 public static void main(String[]a){
  // version single source
- t(Config.VERSION_CODE==13,"versionCode 13");t("2.7".equals(Config.VERSION_NAME),"versionName 2.7");
+ t(Config.VERSION_CODE==14,"versionCode 14");t("2.8".equals(Config.VERSION_NAME),"versionName 2.8");
  t(QuizLogic.updateAvailable(11,10),"update newer");t(!QuizLogic.updateAvailable(10,10),"update same no");t(!QuizLogic.updateAvailable(9,10),"update older no");
  t(Config.MAX_ANSWERS==10,"max 10 answers");
  t(QuizLogic.validAnswerCount(10),"10 ok");t(QuizLogic.validAnswerCount(5),"5 ok");
@@ -148,4 +148,51 @@ public static void main(String[]a){
  t(QuizLogic.claimNowAllowed("Claim Now Claim Now","Free MBs DAY 6 150 MBs",false),"doubled claim now free");
  t(!QuizLogic.labelEquals("Free MBs Daily","free mbs"),"extra words not exact");
  t("claim".equals(QuizLogic.cleanLabel("Claim Claim")),"clean doubled");
+ // v2.8 single-part modes: Free-only / Quiz-only, ALL unchanged
+ t(QuizLogic.normalizeMode(0)==QuizLogic.MODE_ALL,"mode all");
+ t(QuizLogic.normalizeMode(1)==QuizLogic.MODE_FREE,"mode free");
+ t(QuizLogic.normalizeMode(2)==QuizLogic.MODE_QUIZ,"mode quiz");
+ t(QuizLogic.normalizeMode(99)==QuizLogic.MODE_ALL,"bad mode falls back all");
+ t(QuizLogic.runsFree(QuizLogic.MODE_FREE)&&!QuizLogic.runsQuiz(QuizLogic.MODE_FREE),"free only runs no quiz");
+ t(QuizLogic.runsQuiz(QuizLogic.MODE_QUIZ)&&!QuizLogic.runsFree(QuizLogic.MODE_QUIZ),"quiz only runs no free");
+ t(QuizLogic.runsFree(QuizLogic.MODE_ALL)&&QuizLogic.runsQuiz(QuizLogic.MODE_ALL),"all runs both");
+ // start blocked only by own part proof; ALL blocked only when both done
+ t(!QuizLogic.startBlocked(QuizLogic.MODE_FREE,false,false),"free start none claimed");
+ t(QuizLogic.startBlocked(QuizLogic.MODE_FREE,true,false),"free start blocked own proof");
+ t(!QuizLogic.startBlocked(QuizLogic.MODE_FREE,false,true),"free start quiz proof does not block");
+ t(!QuizLogic.startBlocked(QuizLogic.MODE_QUIZ,false,false),"quiz start none claimed");
+ t(QuizLogic.startBlocked(QuizLogic.MODE_QUIZ,false,true),"quiz start blocked own proof");
+ t(!QuizLogic.startBlocked(QuizLogic.MODE_QUIZ,true,false),"quiz start free proof does not block");
+ t(!QuizLogic.startBlocked(QuizLogic.MODE_ALL,true,false),"all start free only claimed");
+ t(!QuizLogic.startBlocked(QuizLogic.MODE_ALL,false,true),"all start quiz only claimed");
+ t(QuizLogic.startBlocked(QuizLogic.MODE_ALL,true,true),"all start both claimed blocked");
+ // initial stage: ALL rule preserved exactly, single-part always home recovery
+ t(QuizLogic.initialStage(QuizLogic.MODE_ALL,false,false)==-1,"all initial home recovery");
+ t(QuizLogic.initialStage(QuizLogic.MODE_ALL,true,false)==2,"all initial free done goes quiz");
+ t(QuizLogic.initialStage(QuizLogic.MODE_ALL,false,true)==-1,"all initial quiz done home recovery");
+ t(QuizLogic.initialStage(QuizLogic.MODE_FREE,false,true)==-1,"free initial home recovery");
+ t(QuizLogic.initialStage(QuizLogic.MODE_QUIZ,true,false)==-1,"quiz initial home recovery not free stage");
+ // home reached routing: free->0 (never quiz), quiz->2 (never free), all old rule
+ t(QuizLogic.homeGoStage(QuizLogic.MODE_FREE,false)==0,"free home goes free stage");
+ t(QuizLogic.homeGoStage(QuizLogic.MODE_FREE,true)==0,"free home never quiz stage");
+ t(QuizLogic.homeGoStage(QuizLogic.MODE_QUIZ,false)==2,"quiz home goes quiz stage");
+ t(QuizLogic.homeGoStage(QuizLogic.MODE_QUIZ,true)==2,"quiz home never free stage");
+ t(QuizLogic.homeGoStage(QuizLogic.MODE_ALL,false)==0,"all home free first");
+ t(QuizLogic.homeGoStage(QuizLogic.MODE_ALL,true)==2,"all home free done goes quiz");
+ // single success on own proof alone; other part missing is not failure
+ t(QuizLogic.singleSuccess(QuizLogic.MODE_FREE,true,false),"free success own proof");
+ t(!QuizLogic.singleSuccess(QuizLogic.MODE_FREE,false,true),"free no success quiz proof only");
+ t(QuizLogic.singleSuccess(QuizLogic.MODE_QUIZ,false,true),"quiz success own proof");
+ t(!QuizLogic.singleSuccess(QuizLogic.MODE_QUIZ,true,false),"quiz no success free proof only");
+ t(!QuizLogic.singleSuccess(QuizLogic.MODE_ALL,true,true),"all is not single success");
+ // single button labels/enabled
+ t("Free MBs".equals(QuizLogic.singleLabel(QuizLogic.MODE_FREE,false,QuizLogic.MODE_ALL,false)),"free label idle");
+ t("Play & Win".equals(QuizLogic.singleLabel(QuizLogic.MODE_QUIZ,false,QuizLogic.MODE_ALL,false)),"play label idle");
+ t(QuizLogic.singleLabel(QuizLogic.MODE_FREE,false,QuizLogic.MODE_ALL,true).endsWith("\u2713"),"free label proof tick");
+ t(QuizLogic.singleLabel(QuizLogic.MODE_QUIZ,false,QuizLogic.MODE_ALL,true).endsWith("\u2713"),"play label proof tick");
+ t(QuizLogic.singleLabel(QuizLogic.MODE_FREE,true,QuizLogic.MODE_FREE,false).endsWith("\u2026"),"free label running own mode");
+ t("Play & Win".equals(QuizLogic.singleLabel(QuizLogic.MODE_QUIZ,true,QuizLogic.MODE_FREE,false)),"play label plain while free runs");
+ t(QuizLogic.singleEnabled(false,false),"single enabled idle unclaimed");
+ t(!QuizLogic.singleEnabled(true,false),"single disabled while any run");
+ t(!QuizLogic.singleEnabled(false,true),"single disabled own proof");
  System.out.println("Tests passed: "+n);}}
