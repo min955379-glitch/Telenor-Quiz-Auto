@@ -1,4 +1,9 @@
 # Changelog
+## 2.11 (versionCode 17) — update-check cache fix
+- Root cause 24 Dec: raw.githubusercontent CDN caches version.json
+  max-age=300 and ignores ?t= cache-buster, so v2.9 said "Already
+  latest" minutes after v2.10 publish. Checker now tries GitHub API
+  contents first (60s cache), raw URL fallback. Same package/key/fields.
 ## 2.10 (versionCode 16) — full bug-fix release
 - Fixes every bug from the v2.9 audit: Gradle build added; scripts executable;
   AccessibilityNodeInfo recycling; update APK signature/package/version

@@ -356,14 +356,8 @@ public class MainActivity extends Activity{
  void fetchUpdate(boolean manual){
   if(updateChecking)return;updateChecking=true;
   new Thread(()->{
-   HttpURLConnection c=null;
    try{
-    c=(HttpURLConnection)new URL(Config.UPDATE_URL+"?t="+System.currentTimeMillis()).openConnection();
-    c.setConnectTimeout(10000);c.setReadTimeout(10000);
-    c.setRequestProperty("Cache-Control","no-cache");c.setUseCaches(false);
-    c.setRequestProperty("User-Agent","TelenorQuizAuto/"+Config.VERSION_NAME);
-    if(c.getResponseCode()!=200)throw new IOException("Update server HTTP "+c.getResponseCode());
-    JSONObject j=new JSONObject(AnswersLoader.read(c.getInputStream()));
+    JSONObject j=fetchUpdateJson();
     int remote=parseVersionCode(j);
     if(!QuizLogic.updateAvailable(remote,Config.VERSION_CODE)){
      pendingApk="";pendingSha="";pendingName="";
@@ -378,7 +372,24 @@ public class MainActivity extends Activity{
      if(updateCard!=null)updateCard.setVisibility(View.VISIBLE);
      toast("Update "+pendingName+" available — tap Install update");});
    }catch(Exception e){if(manual)ui(()->toast("Update: "+e.getMessage()));
-   }finally{if(c!=null)c.disconnect();updateChecking=false;}}).start();
+   }finally{updateChecking=false;}}).start();
+ }
+ // v2.11: raw CDN ignores ?t= and caches version.json 5 min, so check
+ // GitHub API first (60s cache), fall back to raw. Same fields either way.
+ JSONObject fetchUpdateJson()throws Exception{
+  try{return fetchJson(Config.UPDATE_API_URL,true);}
+  catch(Exception apiFail){return fetchJson(Config.UPDATE_URL+"?t="+System.currentTimeMillis(),false);}
+ }
+ JSONObject fetchJson(String url,boolean api)throws Exception{
+  HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
+  try{
+   c.setConnectTimeout(10000);c.setReadTimeout(10000);
+   c.setRequestProperty("Cache-Control","no-cache");c.setUseCaches(false);
+   c.setRequestProperty("User-Agent","TelenorQuizAuto/"+Config.VERSION_NAME);
+   if(api)c.setRequestProperty("Accept","application/vnd.github.raw+json");
+   if(c.getResponseCode()!=200)throw new IOException("Update server HTTP "+c.getResponseCode());
+   return new JSONObject(AnswersLoader.read(c.getInputStream()));
+  }finally{c.disconnect();}
  }
  void downloadUpdate(){
   if(updateDownloading)return;
