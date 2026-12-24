@@ -56,5 +56,6 @@ Release: https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/tag/v2.3
 - Quiz: YOU WON + Claim Now is result, not proof — tap Claim Now; proof is "received the reward", then tap X top-right, then mobile home if both done.
 - Faster: loop 450ms, answer/Next waits 650ms, claim waits 900-1200ms, still verify question/screen change, no guessing.
 - Claimed only both Free+Quiz proof (unchanged).
-- Tests 107 passed. Build 2.4 code10, 46,172 bytes, SHA-256 997ae4924e90d0e06409cf7dfa3e96623175ddc7bb6f61d2f733e3fadc8ff9c5, cert 3a9c3867…92ed676b same key. version.json still 2.3/code9 until release verified.
+- Widget/app start: My Telenor opened once direct (single-launch guard), work starts immediately, answers load in parallel, no repeated reopen/Back loop.
+- Tests 107 passed. Build 2.4 code10, 46,172 bytes, SHA-256 81867dd6992478e9b067643fc4bd81c920c02543c988f75cefa232c2ef2d3a9a, cert 3a9c3867…92ed676b same key. version.json still 2.3/code9 until release verified.
 - Not tested: real phone.

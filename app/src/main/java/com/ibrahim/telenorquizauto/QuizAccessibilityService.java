@@ -4,22 +4,28 @@ public class QuizAccessibilityService extends AccessibilityService{
  static QuizAccessibilityService instance;
  // Widget/app start without opening Telenor Quiz Auto: the running
  // Accessibility service loads answers and launches My Telenor itself.
- boolean beginClaim(){
+ private boolean claimStarting=false;private int launchedGeneration=-1;
+ synchronized boolean beginClaim(){
   Store.migrate(this);
-  if(Store.doneToday(this)||Store.running(this))return false;
+  if(claimStarting||Store.doneToday(this)||Store.running(this))return false;
   if(!A11yCheck.reallyOn(this)){Store.setFailure(this,"Accessibility is OFF. Turn it ON first.");return false;}
+  Intent i=getPackageManager().getLaunchIntentForPackage(Config.TELENOR_PACKAGE);
+  if(i==null){Store.setFailure(this,"My Telenor app not found.");Store.log(this,"My Telenor not installed");return false;}
+  claimStarting=true;
   final int gen=Store.nextGeneration(this);
-  Store.setLoading(this,true);
+  // Single-launch guard: mark this generation launched BEFORE startActivity.
+  // No code path relaunches My Telenor again during this run.
+  launchedGeneration=gen;relaunches=0;
+  Store.setActive(this,true);startLoop();
+  i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+  startActivity(i);claimStarting=false;toast("Claiming… Do not touch screen.");
+  Store.log(this,"My Telenor opened once; work started immediately");
+  // Load answers in parallel; Free MBs work does not wait for network.
   new Thread(()->{
    try{
     String msg=AnswersLoader.load(this);Store.log(this,msg);
-    if(gen!=Store.generation(this))return; // cancelled while loading
-    if(!A11yCheck.reallyOn(this)){Store.setFailure(this,"Accessibility turned OFF.");return;}
-    Intent i=getPackageManager().getLaunchIntentForPackage(Config.TELENOR_PACKAGE);
-    if(i==null){Store.setFailure(this,"My Telenor app not found.");Store.log(this,"My Telenor not installed");return;}
-    Store.setActive(this,true);startLoop();
-    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-    startActivity(i);toast("Claiming… Do not touch screen.");
+    if(gen!=Store.generation(this))return;
+    if(!A11yCheck.reallyOn(this))Store.setFailure(this,"Accessibility turned OFF.");
    }catch(Exception e){
     if(gen==Store.generation(this)){Store.log(this,String.valueOf(e.getMessage()));Store.setFailure(this,String.valueOf(e.getMessage()));}
    }
@@ -76,11 +82,7 @@ public class QuizAccessibilityService extends AccessibilityService{
   String pkg=(root==null||root.getPackageName()==null)?"":root.getPackageName().toString();
   if(!Config.TELENOR_PACKAGE.equals(pkg)){
    if(wrongPkgSince==0)wrongPkgSince=now;
-   if(now-wrongPkgSince>6000){
-    if(relaunches>=2){finish("Stopped: My Telenor is not in front. Send debug report.");return;}
-    relaunches++;wrongPkgSince=now;mark(2500);
-    Store.log(this,"My Telenor not in front, bringing to front ("+relaunches+")");relaunchTelenor();
-   }
+   if(now-wrongPkgSince>12000){finish("Stopped: My Telenor did not come to front after one open. Send debug report.");return;}
    return;
   }
   wrongPkgSince=0;
@@ -149,11 +151,8 @@ public class QuizAccessibilityService extends AccessibilityService{
  private void homeRecovery(List<AccessibilityNodeInfo> nodes,AccessibilityNodeInfo root,String screen){
   if(QuizLogic.isHomeScreen(screen)){Store.setStage(this,Store.claimedToday(this,"free_mbs_claimed_date")?2:0);Store.log(this,"Home reached; scrolling to Rewards Zone if needed");return;}
   if(homeTaps<2&&QuizLogic.hasBottomNav(screen)&&tapExact(nodes,root,"home",true)){homeTaps++;mark(1800);Store.log(this,"Tapped Home tab ("+homeTaps+"/2)");return;}
-  if(homeBacks>=8){
-   if(relaunches>=2){finish("Stopped: could not reach My Telenor Home. Send debug report.");return;}
-   relaunches++;homeBacks=0;mark(2500);Store.log(this,"Reopening My Telenor to reach Home ("+relaunches+")");relaunchTelenor();return;
-  }
-  homeBacks++;initiateBack(screen,"Back "+homeBacks+"/8 toward Home");
+  // No repeated Back/reopen loop. If Home tab is not usable, stop clearly.
+  finish("Stopped: could not reach My Telenor Home. Send debug report.");
  }
  private void freeStage(List<AccessibilityNodeInfo> nodes,AccessibilityNodeInfo root,String screen,int stage){
   if(QuizLogic.isFreeMbsScreen(screen)){
@@ -291,11 +290,7 @@ public class QuizAccessibilityService extends AccessibilityService{
    if(QuizLogic.hasBottomNav(screen)&&tapExact(nodes,root,"home",true)){Store.log(this,"Back arrow did not change screen, tapped Home tab");return;}
    escalateBack(nodes,root,screen);return;
   }
-  if(backStep==3){
-   backStep=4;backSentAt=System.currentTimeMillis();mark(2500);
-   if(relaunches<2){relaunches++;homeBacks=0;Store.log(this,"Back/Home did not change screen, reopening My Telenor ("+relaunches+")");relaunchTelenor();return;}
-   backStep=0;finish("Stopped: Back did not change the screen. Send debug report.");return;
-  }
+  if(backStep==3){backStep=0;finish("Stopped: Back did not change the screen. Send debug report.");return;}
   backStep=0;finish("Stopped: Back did not change the screen. Send debug report.");
  }
  private void backToPlay(){backToPlay(lastScreen);}
@@ -312,7 +307,7 @@ public class QuizAccessibilityService extends AccessibilityService{
    boolean x=t.equals("×")||t.equals("✕")||t.equals("X")||a.equals("close");
    if(x&&r.centerX()>rb.width()*0.65&&r.centerY()<rb.height()*0.45&&tapSafeNode(n,root,false))return true;}
   return false;}
- private void relaunchTelenor(){try{Intent i=getPackageManager().getLaunchIntentForPackage(Config.TELENOR_PACKAGE);if(i!=null){i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);startActivity(i);}}catch(Exception e){Store.log(this,"Relaunch failed");}}
+ private void relaunchTelenor(){Store.log(this,"Relaunch blocked: My Telenor already opened once this run");}
  private boolean answerVisible(List<AccessibilityNodeInfo> nodes){
   JSONArray ans=Store.answers(this);if(ans.length()==0)return false;
   for(int i=0;i<ans.length();i++){JSONObject o=ans.optJSONObject(i);if(o==null)continue;
