@@ -126,6 +126,7 @@ public final class QuizLogic {
   if(claimed)return "Claimed ✓";
   return running?"Claiming…":"Claim MBs"; }
  public static boolean claimEnabled(boolean claimed){ return !claimed; }
+ public static boolean updateAvailable(int remote,int current){ return remote>current; }
  // One short failure line for the main screen / widget.
  public static String shortFailure(String s){
   if(s==null||s.trim().isEmpty())return "Something went wrong. Tap to retry.";

@@ -60,3 +60,10 @@ Release: https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/tag/v2.4
 - Widget/app start: My Telenor opened once direct (single-launch guard), work starts immediately, answers load in parallel, no repeated reopen/Back loop.
 - Tests 107 passed. Build 2.4 code10, 46,172 bytes, SHA-256 81867dd6992478e9b067643fc4bd81c920c02543c988f75cefa232c2ef2d3a9a, cert 3a9c3867…92ed676b same key. version.json updated to 2.4/code10 only after Release v2.4 APK re-download, SHA+cert verified.
 - Not tested: real phone.
+
+## v2.5 (versionCode 11) — built, release pending parent
+- Why v2.4 not seen: raw version.json live 2.4/code10, but app only checked manually in hidden More, no cache-buster, raw CDN lag (checked ~2 min after publish).
+- Fix: auto-check update on every app open/resume (60s throttle), cache-buster + no-cache, visible "Update X is available / Install update" banner on main screen, download+SHA+install screen on tap. Manual check kept.
+- STRICT RULE (Ibrahim 2026-12-24): every future change must arrive through auto-update — same package/key, higher versionCode, release APK verified first, version.json last, auto-check banner must keep working.
+- Tests 110 passed. Build 2.5 code11, SHA-256 081465dace09892db2da124983d3b2d606666e906190965761b1146ece447e4a, cert 3a9c3867…92ed676b same key.
+- Not tested: real phone banner/update tap.

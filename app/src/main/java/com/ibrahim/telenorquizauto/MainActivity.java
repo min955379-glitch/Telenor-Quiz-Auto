@@ -4,8 +4,10 @@ import android.app.*;import android.content.*;import android.graphics.*;import a
 // setup card only while Accessibility is OFF, everything else in "More".
 // Automation logic lives in QuizAccessibilityService and is unchanged.
 public class MainActivity extends Activity{
- boolean dark,moreOpen=false,answersLoading=false;
- TextView claimInfo,answersInfo,failLine,moreChevron;
+ boolean dark,moreOpen=false,answersLoading=false,updateChecking=false,updateDownloading=false;
+ long lastUpdateCheck=0; String pendingApk="",pendingSha="",pendingName="";
+ TextView claimInfo,answersInfo,failLine,moreChevron,updateInfo;
+ LinearLayout updateCard;
  Button claimBtn;
  LinearLayout setupCard,moreBody;
  EditText manual;
@@ -16,7 +18,7 @@ public class MainActivity extends Activity{
   dark=Store.p(this).getBoolean("dark",true);build();
  }
  protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);refresh();}
- protected void onResume(){super.onResume();refresh();loadAnswersInfo();poll.removeCallbacks(tick);poll.postDelayed(tick,1000);}
+ protected void onResume(){super.onResume();refresh();loadAnswersInfo();autoCheckUpdate();poll.removeCallbacks(tick);poll.postDelayed(tick,1000);}
  protected void onPause(){
   super.onPause();poll.removeCallbacks(tick);
   if(manual!=null)Store.p(this).edit().putString("manual",manual.getText().toString()).apply();
@@ -61,6 +63,15 @@ public class MainActivity extends Activity{
   theme.setOnClickListener(v->{dark=!dark;Store.p(this).edit().putBoolean("dark",dark).apply();build();});
   top.addView(theme,new LinearLayout.LayoutParams(dp(48),dp(48)));
   root.addView(top);
+  // Update banner: auto-check on open, visible only when newer version exists.
+  updateCard=new LinearLayout(this);updateCard.setOrientation(LinearLayout.VERTICAL);
+  updateCard.setPadding(dp(20),dp(16),dp(20),dp(16));updateCard.setBackground(cardBg(card,acc));
+  updateCard.setVisibility(View.GONE);
+  updateInfo=tv("",16,text,true);updateCard.addView(updateInfo);
+  Button updNow=btn("Install update",acc,0xFF1B1F23);
+  updateCard.addView(updNow,lp(-1,dp(54),12));
+  updNow.setOnClickListener(v->downloadUpdate());
+  root.addView(updateCard,lp(-1,-2,20));
   // Setup card: only while Accessibility is OFF.
   setupCard=new LinearLayout(this);setupCard.setOrientation(LinearLayout.VERTICAL);
   setupCard.setPadding(dp(20),dp(18),dp(20),dp(18));setupCard.setBackground(cardBg(card,stroke));
@@ -183,18 +194,48 @@ public class MainActivity extends Activity{
   refresh();
  }
  void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
- void checkUpdate(){toast("Checking update…");new Thread(()->{try{
-   HttpURLConnection c=(HttpURLConnection)new URL(Config.UPDATE_URL).openConnection();c.setConnectTimeout(10000);
-   if(c.getResponseCode()!=200)throw new IOException("No update server yet");
+ void autoCheckUpdate(){
+  long now=System.currentTimeMillis();
+  if(updateChecking||now-lastUpdateCheck<60000)return;
+  lastUpdateCheck=now;fetchUpdate(false);
+ }
+ void checkUpdate(){toast("Checking update…");lastUpdateCheck=System.currentTimeMillis();fetchUpdate(true);}
+ void fetchUpdate(boolean manual){
+  if(updateChecking)return;updateChecking=true;
+  new Thread(()->{try{
+   HttpURLConnection c=(HttpURLConnection)new URL(Config.UPDATE_URL+"?t="+System.currentTimeMillis()).openConnection();
+   c.setConnectTimeout(10000);c.setReadTimeout(10000);
+   c.setRequestProperty("Cache-Control","no-cache");c.setUseCaches(false);
+   if(c.getResponseCode()!=200)throw new IOException("Update server HTTP "+c.getResponseCode());
    JSONObject j=new JSONObject(AnswersLoader.read(c.getInputStream()));
-   if(j.optInt("versionCode",1)<=Config.VERSION_CODE){runOnUiThread(()->toast("Already latest"));return;}
-   String apk=j.getString("apkUrl");HttpURLConnection d=(HttpURLConnection)new URL(apk).openConnection();
+   int remote=j.optInt("versionCode",1);
+   if(!QuizLogic.updateAvailable(remote,Config.VERSION_CODE)){
+    runOnUiThread(()->{if(updateCard!=null)updateCard.setVisibility(View.GONE);
+     if(manual)toast("Already latest");});return;}
+   pendingApk=j.getString("apkUrl");pendingSha=j.optString("sha256","");
+   pendingName=j.optString("versionName",String.valueOf(remote));
+   runOnUiThread(()->{
+    if(updateInfo!=null)updateInfo.setText("Update "+pendingName+" is available");
+    if(updateCard!=null)updateCard.setVisibility(View.VISIBLE);
+    toast("Update "+pendingName+" available — tap Install update");});
+  }catch(Exception e){if(manual)runOnUiThread(()->toast("Update: "+e.getMessage()));
+  }finally{updateChecking=false;}}).start();
+ }
+ void downloadUpdate(){
+  if(updateDownloading||pendingApk.isEmpty())return;updateDownloading=true;
+  toast("Downloading update…");
+  new Thread(()->{try{
+   HttpURLConnection d=(HttpURLConnection)new URL(pendingApk).openConnection();
+   d.setConnectTimeout(15000);d.setReadTimeout(60000);
+   if(d.getResponseCode()!=200)throw new IOException("Download HTTP "+d.getResponseCode());
    File dir=new File(getCacheDir(),"updates");dir.mkdirs();File f=new File(dir,"TelenorQuizAuto.apk");
    try(InputStream in=d.getInputStream();FileOutputStream out=new FileOutputStream(f)){byte[]b=new byte[8192];int n;while((n=in.read(b))>0)out.write(b,0,n);}
-   String sha=j.optString("sha256","");if(!sha.isEmpty()&&!sha.equalsIgnoreCase(sha256(f)))throw new IOException("Update file check failed");
+   if(!pendingSha.isEmpty()&&!pendingSha.equalsIgnoreCase(sha256(f)))throw new IOException("Update file check failed");
    Uri uri=Uri.parse("content://com.ibrahim.telenorquizauto.fileprovider/"+f.getName());
    Intent i=new Intent(Intent.ACTION_VIEW);i.setDataAndType(uri,"application/vnd.android.package-archive");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_ACTIVITY_NEW_TASK);
    runOnUiThread(()->{toast("Press Install yourself");startActivity(i);});
-  }catch(Exception e){runOnUiThread(()->toast("Update: "+e.getMessage()));}}).start();}
+  }catch(Exception e){runOnUiThread(()->toast("Update: "+e.getMessage()));
+  }finally{updateDownloading=false;}}).start();
+ }
  String sha256(File f)throws Exception{MessageDigest m=MessageDigest.getInstance("SHA-256");try(InputStream in=new FileInputStream(f)){byte[]b=new byte[8192];int n;while((n=in.read(b))>0)m.update(b,0,n);}StringBuilder s=new StringBuilder();for(byte x:m.digest())s.append(String.format("%02x",x));return s.toString();}
 }
