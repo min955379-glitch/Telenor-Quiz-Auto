@@ -3,7 +3,7 @@ import java.util.*;
 public class QuizLogicTest{static int n=0;static void t(boolean b,String s){n++;if(!b)throw new AssertionError(s);}
 public static void main(String[]a){
  // version single source
- t(Config.VERSION_CODE==9,"versionCode 9");t("2.3".equals(Config.VERSION_NAME),"versionName 2.3");
+ t(Config.VERSION_CODE==10,"versionCode 10");t("2.4".equals(Config.VERSION_NAME),"versionName 2.4");
  t(Config.MAX_ANSWERS==10,"max 10 answers");
  t(QuizLogic.validAnswerCount(10),"10 ok");t(QuizLogic.validAnswerCount(5),"5 ok");
  t(!QuizLogic.validAnswerCount(11),"11 refused");t(!QuizLogic.validAnswerCount(0),"0 refused");
@@ -27,11 +27,11 @@ public static void main(String[]a){
  t(!QuizLogic.isClaimButton("Buy Now"),"no buy claim");
  // proof screens only
  t(QuizLogic.isAlreadyPlayed("You have already played today Come again tomorrow to win rewards"),"already");
- t(QuizLogic.isFreeMbsDone("Tomorrow's Reward will be Ready 08hrs"),"freembs done");
+ t(QuizLogic.isFreeMbsDone("Tomorrow's Reward will be Ready 08hrs 47min 11Sec DAY 6 150 MBs"),"freembs done timer");t(!QuizLogic.isFreeMbsProof("Free MBs Tomorrow's Reward will be Ready Tap Below to Claim DAY 6 150 MBs CLAIM"),"tap below claimable not proof");t(QuizLogic.isFreeMbsClaimable("Tap Below to Claim"),"claimable banner");
  t(QuizLogic.isFreeMbsProof("Already availed"),"freembs proof availed");
  t(QuizLogic.isFreeMbsProof("25 MBs added to your account"),"freembs proof added");
  t(!QuizLogic.isFreeMbsProof("Free MBs DAY 1 25 MBs Claim"),"claim button screen is not proof");
- t(QuizLogic.isQuizProof("Congratulations You Win 100 MBs"),"quiz proof win");
+ t(!QuizLogic.isQuizProof("Congratulations YOU WON 5/5 answers were correct Internet 100 MBs Claim Now"),"you won not proof before claim");t(QuizLogic.isQuizResult("Congratulations YOU WON Claim Now"),"quiz result");t(QuizLogic.isQuizProof("Congratulations You have received the reward Explore Packages"),"received proof");
  t(QuizLogic.isQuizProof("You have already played today"),"quiz proof already");
  t(!QuizLogic.isQuizProof("Play & Win CLAIM NOW"),"ad is not quiz proof");
  t(!QuizLogic.isQuizProof("You Win CLAIM NOW"),"you win ad alone not proof");

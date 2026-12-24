@@ -17,13 +17,20 @@ public final class QuizLogic {
  }
  public static boolean isForbidden(String s){ String a=norm(s); if(isAdClaimNow(s))return true; String[] b={"buy now","buy package","easyload","easy load","recharge","explore packages","subscribe","make your own package","get loan"}; for(String w:b)if(a.contains(w))return true; return false; }
  public static boolean isAlreadyPlayed(String s){ String a=norm(s); return a.contains("already played today")||a.contains("come again tomorrow to win"); }
- public static boolean isFreeMbsDone(String s){ String a=norm(s); return a.contains("tomorrow s reward will be ready")||a.contains("already availed")||a.contains("already collected"); }
+ public static boolean isFreeMbsClaimable(String s){ String a=norm(s); return a.contains("tap below to claim"); }
+ public static boolean isFreeMbsDone(String s){ String a=norm(s);
+  if(isFreeMbsClaimable(s))return false; // banner says claimable: NOT proof
+  boolean timer=a.matches(".*\\d+\\s*hrs.*")||a.matches(".*\\d+\\s*hr\\b.*");
+  return (a.contains("tomorrow s reward will be ready")&&timer)||a.contains("already availed")||a.contains("already collected"); }
  // Claimed is marked ONLY on a proof screen, never because a button was tapped.
  public static boolean isFreeMbsProof(String s){ String a=norm(s); return isFreeMbsDone(s)||a.contains("reward added")||a.contains("mbs added")||a.contains("successfully availed")||a.contains("successfully collected")||a.contains("free mbs claimed"); }
+ public static boolean isQuizResult(String s){ String a=norm(s);
+  return (a.contains("you won")||a.contains("you win"))&&a.contains("claim now"); }
+ public static boolean isRewardReceived(String s){ String a=norm(s);
+  return a.contains("received the reward")||a.contains("reward received"); }
  public static boolean isQuizProof(String s){ String a=norm(s); if(isAlreadyPlayed(s))return true;
-  if((a.contains("you win")||a.contains("you have won")||a.contains("you won"))
-     &&(a.contains("mb")||a.contains("reward")||a.contains("congratulations")))return true;
-  if(a.contains("congratulations")&&(a.contains("mb")||a.contains("reward")||a.contains("won")||a.contains("win")||a.contains("quiz")))return true;
+  if(isRewardReceived(s))return true;
+  if(isQuizResult(s))return false; // must tap Claim Now first
   return a.contains("reward added")||a.contains("mbs added")||a.contains("prize added"); }
  public static boolean isFreeMbsScreen(String s){ String a=norm(s); return a.contains("free mbs")&&(a.matches(".*day [0-9].*")||a.contains("availed")||a.contains("reward will be")||a.contains("internet mbs")); }
  public static boolean isClaimButton(String s){ String a=norm(s); if(isForbidden(s))return false; return a.equals("claim")||a.equals("collect")||a.equals("avail")||a.equals("claim reward")||a.equals("collect reward")||a.equals("get reward")||a.equals("collect now"); }
