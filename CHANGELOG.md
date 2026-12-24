@@ -1,4 +1,6 @@
 # Changelog
+## 2.12 (versionCode 18)
+- CLAIM fix: pick CLAIM button vertically aligned with today's DAY row (hidden availed-row buttons never tapped), gesture/action/row-coordinate retries x4, confirmation dialog. Background Back-to-Home up to 8. v2.11 API-first update check kept.
 ## 2.11 (versionCode 17) — update-check cache fix
 - Root cause 24 Dec: raw.githubusercontent CDN caches version.json
   max-age=300 and ignores ?t= cache-buster, so v2.9 said "Already

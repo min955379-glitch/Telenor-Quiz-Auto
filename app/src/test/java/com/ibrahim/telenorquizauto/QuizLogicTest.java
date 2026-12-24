@@ -3,7 +3,7 @@ import java.util.*;
 public class QuizLogicTest{static int n=0;static void t(boolean b,String s){n++;if(!b)throw new AssertionError(s);}
 public static void main(String[]a){
  // version single source
- t(Config.VERSION_CODE==17,"versionCode 17");t("2.11".equals(Config.VERSION_NAME),"versionName 2.11");t(Config.UPDATE_API_URL.contains("api.github.com"),"update api url");t(Config.UPDATE_URL.endsWith("/main/version.json"),"update raw url");
+ t(Config.VERSION_CODE==18,"versionCode 18");t("2.12".equals(Config.VERSION_NAME),"versionName 2.12");t(Config.UPDATE_API_URL.contains("api.github.com"),"update api url");t(Config.UPDATE_URL.endsWith("/main/version.json"),"update raw url");
  t(QuizLogic.updateAvailable(15,14),"update newer");t(!QuizLogic.updateAvailable(15,15),"update same no");t(!QuizLogic.updateAvailable(14,15),"update older no");
  t(Config.MAX_ANSWERS==10,"max 10 answers");
  t(QuizLogic.validAnswerCount(10),"10 ok");t(QuizLogic.validAnswerCount(5),"5 ok");
@@ -172,7 +172,11 @@ public static void main(String[]a){
  // v2.9 Bug7: 4-arg homeAction backs out of Settings / unknown sub-screens without bottom nav
  t(QuizLogic.homeAction("Settings Notifications Language",3000,0,0)==QuizLogic.HOME_BACK,"sub-screen without nav backs out");
  t(QuizLogic.homeAction("Settings Notifications Language",1000,0,0)==QuizLogic.HOME_WAIT,"sub-screen waits before back");
- t(QuizLogic.homeAction("Settings Notifications Language",5000,0,3)==QuizLogic.HOME_WAIT,"back attempts capped");
+ t(QuizLogic.homeAction("Settings Notifications Language",3000,0,7)==QuizLogic.HOME_BACK,"back up to 8th");
+  t(QuizLogic.homeAction("Settings Notifications Language",5000,0,8)==QuizLogic.HOME_WAIT,"back capped at 8");
+  t(QuizLogic.closestClaimIndex(new int[]{520,700,880,1060,1240,1450},1445)==5,"closest CLAIM picks DAY 6");
+  t(QuizLogic.closestClaimIndex(new int[]{1450},0)==0,"single CLAIM fallback");
+  t(QuizLogic.closestClaimIndex(new int[]{},1445)==-1,"empty CLAIM -1");
  // doubled text+contentDescription labels
  t(QuizLogic.labelEquals("Free MBs Free MBs","free mbs"),"doubled free tile");
  t(QuizLogic.labelEquals("Play & Win Play & Win","play win"),"doubled play tile");

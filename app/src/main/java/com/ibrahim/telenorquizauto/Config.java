@@ -1,7 +1,7 @@
 package com.ibrahim.telenorquizauto;
 // Single source of truth for version. build-manual.sh and the release
 // workflow read VERSION_CODE / VERSION_NAME from this file only.
-// v2.11 (code 17): update-check CDN-cache fix. Same package/fields.
+// v2.12 (code 18): CLAIM row-aligned tap fix; v2.11 update-check CDN-cache fix kept. Same package/fields.
 final class Config{
  static final String TELENOR_PACKAGE="com.telenor.pakistan.mytelenor";
  static final String ANSWERS_URL="https://raw.githubusercontent.com/min955379-glitch/Telenor-Quiz-Auto/main/answers.json";
@@ -10,8 +10,8 @@ final class Config{
  // (proven 24 Dec: v2.9 said "Already latest" right after v2.10 publish).
  // GitHub API contents is fresher (60s); checker tries it first, raw fallback.
  static final String UPDATE_API_URL="https://api.github.com/repos/min955379-glitch/Telenor-Quiz-Auto/contents/version.json?ref=main";
- static final int VERSION_CODE=17;
- static final String VERSION_NAME="2.11";
+ static final int VERSION_CODE=18;
+ static final String VERSION_NAME="2.12";
  static final int MAX_ANSWERS=10;
  // Pinned signing-cert SHA-256 (lowercase hex, no colons) for update APK
  // verification (C5). Must match the release keystore cert. If the key

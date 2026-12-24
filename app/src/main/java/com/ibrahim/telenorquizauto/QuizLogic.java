@@ -100,6 +100,13 @@ public final class QuizLogic {
   // Fallback: joined screen may carry "day N availed" together.
   if(days.isEmpty())return -1;
   for(int d:days)if(!availed.contains(d))return d;return -1; }
+ // v2.12: hidden CLAIM buttons on availed days: pick vertically closest to today's DAY row.
+ public static int closestClaimIndex(int[] claimCenterYs,int dayCenterY){
+  if(claimCenterYs==null||claimCenterYs.length==0)return -1;
+  if(dayCenterY<=0)return 0;
+  int best=0,bestDist=Math.abs(claimCenterYs[0]-dayCenterY);
+  for(int i=1;i<claimCenterYs.length;i++){int d=Math.abs(claimCenterYs[i]-dayCenterY);if(d<bestDist){bestDist=d;best=i;}}
+  return best; }
  public static boolean isTitleOnly(String s){String a=cleanLabel(s);return a.equals("free mbs")||a.equals("play win")||a.equals("play and win")||a.equals("home");}
  // Header guard: top app-bar titles ("Play & Win", "Free MBs") sit in the
  // top ~20% of the screen and must never be tapped as Home content tiles.
@@ -125,6 +132,7 @@ public final class QuizLogic {
  // FINISH=3 only after a long grace with no Home; BACK=4 non-Home screen
  // without bottom nav (e.g. Settings/Quiz), back out to Home.
  public static final int HOME_WAIT=0,HOME_GO=1,HOME_TAP=2,HOME_FINISH=3,HOME_BACK=4;
+ public static final int HOME_MAX_BACKS=8;
  public static final long HOME_GRACE_MS=35000;
  public static int homeAction(String s,long elapsedMs,int homeTaps){
   return homeAction(s,elapsedMs,homeTaps,-1);
@@ -134,7 +142,7 @@ public final class QuizLogic {
   if(isLoading(s))return elapsedMs>=HOME_GRACE_MS?HOME_FINISH:HOME_WAIT;
   if(elapsedMs>=HOME_GRACE_MS)return HOME_FINISH;
   if(hasBottomNav(s)&&homeTaps<2&&elapsedMs>=2500)return HOME_TAP;
-  if(!hasBottomNav(s)&&homeBacks>=0&&homeBacks<3&&elapsedMs>=2500)return HOME_BACK;
+  if(homeBacks>=0&&homeBacks<HOME_MAX_BACKS&&elapsedMs>=1200)return HOME_BACK;
   return HOME_WAIT;}
  // Popup detection: whole-word dismiss phrases. Fixes H4: now also
  // detected on Home/Quiz (ad popups there must be dismissed), but still

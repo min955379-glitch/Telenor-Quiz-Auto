@@ -276,7 +276,7 @@ public class QuizAccessibilityService extends AccessibilityService{
   boolean wrongPart=(mode==QuizLogic.MODE_QUIZ&&QuizLogic.isFreeMbsScreen(screen))
    ||(mode==QuizLogic.MODE_FREE&&(QuizLogic.isQuizScreen(screen)||QuizLogic.norm(screen).contains("test your skills")));
   if(wrongPart){
-   if(homeBacks>=3){finish("Stopped: could not reach My Telenor Home. Send debug report.");return;}
+   if(homeBacks>=QuizLogic.HOME_MAX_BACKS){finish("Stopped: could not reach My Telenor Home. Send debug report.");return;}
    homeBacks++;
    initiateBack(screen,mode==QuizLogic.MODE_QUIZ?"Back from Free MBs for Play & Win":"Back from Play & Win for Free MBs");
    return;}
@@ -287,7 +287,7 @@ public class QuizAccessibilityService extends AccessibilityService{
    mark(1800);return;}
   if(action==QuizLogic.HOME_BACK){
    homeBacks++;
-   initiateBack(screen,"Back to reach My Telenor Home ("+homeBacks+"/3)");
+   initiateBack(screen,"Back to reach My Telenor Home ("+homeBacks+"/"+QuizLogic.HOME_MAX_BACKS+")");
    return;}
   if(action==QuizLogic.HOME_FINISH){
    // Only after the full grace: no repeated Back/reopen loop, stop clearly.
@@ -299,19 +299,30 @@ public class QuizAccessibilityService extends AccessibilityService{
   if(QuizLogic.isFreeMbsScreen(screen)){
    Store.setStage(this,1);
    if(QuizLogic.isFreeMbsProof(screen)){Store.markClaimed(this,"free_mbs_claimed_date");Store.log(this,"Free MBs already claimed (proof screen)");toast("Free MBs already claimed");freeDone(screen,null);return;}
-   if(freeClaimTried>=3){Store.setPartFailure(this,"free","Free MBs failed: no proof after tap.");Store.log(this,"Free MBs: tapped but no proof screen, NOT marked claimed");freeDone(screen,"Free MBs failed: no proof after tap.");return;}
-   for(AccessibilityNodeInfo n:nodes){String t=text(n);
-    if((QuizLogic.isClaimButton(t)||QuizLogic.claimNowAllowed(t,screen,false))&&tapSafeNode(n,root,false,true)){mark(2500);freeClaimTried++;Store.log(this,"Free MBs: clicked "+t+" (waiting for proof "+freeClaimTried+"/3)");return;}}
-   // CLAIM may be below fold (Day 6/7) or above if already scrolled: check each scroll.
-   // Never say already claimed from the Tap Below banner / top of page.
-   if(freeClaimTried==0&&scrolls<6&&stuckScrolls<2){scrolls++;scrollDirectional(root,screen);mark(600);Store.log(this,"Free MBs: scrolling to CLAIM ("+scrolls+")");return;}
-   if(freeClaimTried==0){
-    List<String> ts=new ArrayList<>();for(AccessibilityNodeInfo n:nodes)ts.add(text(n));
-    int day=QuizLogic.todayFreeDay(ts);
-    if(day>0)for(AccessibilityNodeInfo n:nodes){String t=text(n),a=QuizLogic.norm(t);
-     if(!QuizLogic.isTitleOnly(t)&&a.contains("day "+day)&&!a.contains("availed")&&tapSafeNode(n,root,false)){mark(2500);freeClaimTried++;Store.log(this,"Free MBs: tapped DAY "+day+" row (waiting for proof)");return;}}
+   if(freeClaimTried>=4){Store.setPartFailure(this,"free","Free MBs failed: no proof after tap.");Store.log(this,"Free MBs: tapped 4 times but no proof screen, NOT marked claimed");freeDone(screen,"Free MBs failed: no proof after tap.");return;}
+   if(freeClaimTried>0){
+    for(AccessibilityNodeInfo n:nodes){String t=text(n),a=QuizLogic.cleanLabel(t);
+     if((a.equals("ok")||a.equals("confirm")||a.equals("got it")||a.equals("yes")||a.equals("done"))&&tapSafeNode(n,root,false)){mark(2500);Store.log(this,"Free MBs: tapped confirmation "+t);return;}}
    }
-   if(freeClaimTried>0)return; // wait for proof / no-progress retry handles it
+   java.util.List<String> ts=new ArrayList<>();for(AccessibilityNodeInfo n:nodes)ts.add(text(n));
+   int todayDay=QuizLogic.todayFreeDay(ts);
+   int dayCenterY=findDayRowCenterY(nodes,todayDay);
+   // v2.12: pick CLAIM vertically aligned with today's DAY row, never hidden availed-row buttons.
+   AccessibilityNodeInfo claimNode=findBestFreeClaimNode(nodes,root,screen,dayCenterY);
+   if(claimNode!=null){
+    Rect cr=new Rect();claimNode.getBoundsInScreen(cr);
+    boolean tapped=false;String method="";
+    if(freeClaimTried==0){tapped=tapGestureSafe(claimNode,root,true);method="gesture-center";}
+    else if(freeClaimTried==1){tapped=tapSafeNode(claimNode,root,false,true);method="action-click";}
+    else if(freeClaimTried==2&&dayCenterY>0&&QuizLogic.isFreeMbsClaimable(screen)){tapped=tapFreeClaimRowCoords(root,dayCenterY);method="row-right-coords";}
+    else{tapped=tapGestureSafe(claimNode,root,true);method="gesture-retry";}
+    if(!tapped&&QuizLogic.isFreeMbsClaimable(screen)){tapped=dispatchTapAt(cr.centerX(),cr.centerY(),"free-claim-direct");method="direct-center";}
+    if(tapped){mark(3000);freeClaimTried++;Store.log(this,"Free MBs: "+method+" DAY "+todayDay+" ["+cr.left+","+cr.top+","+cr.right+","+cr.bottom+"] (try "+freeClaimTried+"/4)");return;}
+   }
+   if(dayCenterY>0&&QuizLogic.isFreeMbsClaimable(screen)&&tapFreeClaimRowCoords(root,dayCenterY)){
+    mark(3000);freeClaimTried++;Store.log(this,"Free MBs: tapped right-side CLAIM area DAY "+todayDay+" y="+dayCenterY+" (try "+freeClaimTried+"/4)");return;}
+   if(freeClaimTried>0)return;
+   if(scrolls<6&&stuckScrolls<2){scrolls++;scrollDirectional(root,screen);mark(600);Store.log(this,"Free MBs: scrolling to CLAIM ("+scrolls+")");return;}
    freeDone(screen,"Free MBs failed: claim button not found.");return;
   }
   // Home: tap Free MBs tile only when fully visible above the bottom bar and not a top header.
@@ -325,6 +336,48 @@ public class QuizAccessibilityService extends AccessibilityService{
   if(scrolls<6&&stuckScrolls<2){scrolls++;scrollDirectional(root,screen);mark(600);Store.log(this,"Scrolling to Rewards Zone, checking each scroll ("+scrolls+")");return;}
   Store.log(this,"Free MBs tile not found");giveUpFree("Stopped: Free MBs tile not found. Send debug report.");
  }
+ private int findDayRowCenterY(List<AccessibilityNodeInfo> nodes,int day){
+  if(day<=0)return 0;String needle="day "+day;
+  for(AccessibilityNodeInfo n:nodes){String t=text(n),a=QuizLogic.norm(t);
+   if(QuizLogic.isTitleOnly(t)||a.contains("availed")||a.contains("collected"))continue;
+   if(a.equals(needle)||a.startsWith(needle+" ")||a.contains(" "+needle+" ")){
+    Rect r=new Rect();n.getBoundsInScreen(r);
+    if(r.width()>0&&r.height()>0&&r.centerY()>0)return r.centerY();}}
+  return 0; }
+ private AccessibilityNodeInfo findBestFreeClaimNode(List<AccessibilityNodeInfo> nodes,AccessibilityNodeInfo root,String screen,int dayCenterY){
+  Rect rb=new Rect();root.getBoundsInScreen(rb);int barTop=bottomBarTop(root);
+  List<AccessibilityNodeInfo> cands=new ArrayList<>();
+  for(AccessibilityNodeInfo n:nodes){String t=text(n);
+   if(!QuizLogic.isClaimButton(t)&&!QuizLogic.claimNowAllowed(t,screen,false))continue;
+   Rect r=new Rect();n.getBoundsInScreen(r);
+   if(r.width()<=0||r.height()<=0||r.right<=0||r.left>=rb.width())continue;
+   if(!QuizLogic.tileSafe(r.top,r.bottom,rb.height(),barTop))continue;
+   if(QuizLogic.isHeaderPosition(r.top,r.bottom,rb.height()))continue;
+   cands.add(n);}
+  if(cands.isEmpty())return null;
+  int[] ys=new int[cands.size()];
+  for(int i=0;i<cands.size();i++){Rect r=new Rect();cands.get(i).getBoundsInScreen(r);ys[i]=r.centerY();}
+  int idx=QuizLogic.closestClaimIndex(ys,dayCenterY);
+  return idx>=0?cands.get(idx):cands.get(0); }
+ private boolean tapFreeClaimRowCoords(AccessibilityNodeInfo root,int dayCenterY){
+  Rect rb=new Rect();root.getBoundsInScreen(rb);
+  if(rb.width()<=0||rb.height()<=0||dayCenterY<=0)return false;
+  if(!QuizLogic.tileSafe(dayCenterY-20,dayCenterY+20,rb.height(),bottomBarTop(root)))return false;
+  if(QuizLogic.isHeaderPosition(dayCenterY-20,dayCenterY+20,rb.height()))return false;
+  return dispatchTapAt((int)(rb.width()*0.86f),dayCenterY,"free-row"); }
+ private boolean tapGestureSafe(AccessibilityNodeInfo n,AccessibilityNodeInfo root,boolean allowClaimNow){
+  String t=text(n);
+  if(QuizLogic.isForbidden(t)&&!(allowClaimNow&&QuizLogic.labelEquals(t,"claim now")))return false;
+  if(!isNodeEnabled(n))return false;
+  Rect r=new Rect();n.getBoundsInScreen(r);Rect rb=new Rect();root.getBoundsInScreen(rb);
+  if(r.width()<=0||r.height()<=0||r.right<=0||r.left>=rb.width())return false;
+  if(!QuizLogic.tileSafe(r.top,r.bottom,rb.height(),bottomBarTop(root)))return false;
+  return dispatchTapAt(r.centerX(),r.centerY(),t); }
+ private boolean dispatchTapAt(int x,int y,final String label){
+  if(x<=0||y<=0)return false;
+  Path path=new Path();path.moveTo(x,y);path.lineTo(x+1,y+1);
+  return dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(path,0,60)).build(),
+   new GestureResultCallback(){public void onCancelled(GestureDescription gd){Store.log(QuizAccessibilityService.this,"Gesture cancelled at ("+x+","+y+") for "+label);}},null); }
  private void playStage(List<AccessibilityNodeInfo> nodes,AccessibilityNodeInfo root,String screen,List<String> texts,String low){
   // CRITICAL: Check if we are ALREADY on the Play & Win quiz screen BEFORE
   // looking for the "Play & Win" tile. The quiz screen has a top-bar header
