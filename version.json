@@ -1,7 +1,1 @@
-{
-  "versionCode": 12,
-  "versionName": "2.6",
-  "apkUrl": "https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/download/v2.6/TelenorQuizAuto.apk",
-  "sha256": "88e7ead3046463f5bd4e6a2e493327e6eb024c776462c17160fefd10c3587f63",
-  "changelog": "Always-visible Re-check button clears false claimed and reruns claim"
-}
+{"apkUrl":"https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/download/v2.7/TelenorQuizAuto.apk","changelog":"Waits for My Telenor splash/loading before claim, no instant home failure","sha256":"56be176a0a894030b339d3dfed294028932e795faca96f3705b46322b2176b8c","versionCode":13,"versionName":"2.7"}
