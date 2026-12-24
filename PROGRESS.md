@@ -69,9 +69,10 @@ Release: https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/tag/v2.5
 - Tests 110 passed. Build 2.5 code11, SHA-256 081465dace09892db2da124983d3b2d606666e906190965761b1146ece447e4a, cert 3a9c3867…92ed676b same key.
 - Not tested: real phone banner/update tap.
 
-## v2.6 (versionCode 12) — BUILT 2026-12-24, release pending parent
+## v2.6 (versionCode 12) — RELEASED 2026-12-24
+Release: https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/tag/v2.6 — downloaded release APK verified: SHA-256 `88e7ead3046463f5bd4e6a2e493327e6eb024c776462c17160fefd10c3587f63` matches local APK, 50,268 bytes, signing cert SHA-256 `3a9c3867ac3bbd6a57586b2686f3b227274b9d22def94e765c9b0f4392ed676b` identical to v2.5, package `com.ibrahim.telenorquizauto` versionCode 12 / 2.6. Only after that, `version.json` updated to code 12 / 2.6.
 - Ibrahim: no Re-check option; app showed Claimed without claiming MBs.
 - Fix: always-visible "Re-check" button under Claim MBs on main screen, even when Claimed ✓ (disabled only while running, label Re-checking…). Tap clears saved Free MBs + Quiz claimed proof (false claimed) and reruns full Free MBs + Quiz check/claim. Proof cleared only after Accessibility ON + My Telenor found checks pass. Claimed ✓ again only on real proof for both parts. Widget unchanged one-button.
 - Tests 117 passed. Build 2.6 code12, 50,268 bytes, SHA-256 88e7ead3046463f5bd4e6a2e493327e6eb024c776462c17160fefd10c3587f63, cert 3a9c3867…92ed676b same key, package com.ibrahim.telenorquizauto. Dex contains Re-check strings.
-- version.json NOT changed (still 2.5/code11) until parent releases v2.6 APK, re-downloads, verifies SHA+cert, then updates version.json last.
+- version.json updated to 2.6/code12 only after Release v2.6 APK re-download, SHA+cert verified.
 - Not tested: real phone Re-check / false-claimed recovery / update tap.

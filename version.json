@@ -1,7 +1,7 @@
 {
-  "versionCode": 11,
-  "versionName": "2.5",
-  "apkUrl": "https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/download/v2.5/TelenorQuizAuto.apk",
-  "sha256": "081465dace09892db2da124983d3b2d606666e906190965761b1146ece447e4a",
-  "changelog": "Auto-check update on open with visible Install update banner"
+  "versionCode": 12,
+  "versionName": "2.6",
+  "apkUrl": "https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/download/v2.6/TelenorQuizAuto.apk",
+  "sha256": "88e7ead3046463f5bd4e6a2e493327e6eb024c776462c17160fefd10c3587f63",
+  "changelog": "Always-visible Re-check button clears false claimed and reruns claim"
 }
