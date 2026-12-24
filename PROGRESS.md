@@ -51,11 +51,12 @@ Release: https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/tag/v2.3
 - Build 2.3 code9, 46,172 bytes, SHA-256 aefa985bd95a5dbd6e8fad2550d01098d3b055f61aa1ab256f1f96cfd1c300b2, cert 3a9c3867…92ed676b same key.
 - version.json updated to 2.3/code9 only after Release v2.3 APK re-download, SHA+cert verified.
 
-## v2.4 (versionCode 10) — BUILT, release pending parent
+## v2.4 (versionCode 10) — RELEASED 2026-12-24
+Release: https://github.com/min955379-glitch/Telenor-Quiz-Auto/releases/tag/v2.4 — downloaded release APK verified: SHA-256 `81867dd6992478e9b067643fc4bd81c920c02543c988f75cefa232c2ef2d3a9a` matches local APK, 46,172 bytes, signing cert SHA-256 `3a9c3867ac3bbd6a57586b2686f3b227274b9d22def94e765c9b0f4392ed676b` identical to v2.3, package `com.ibrahim.telenorquizauto` versionCode 10 / 2.4. Only after that, `version.json` updated to code 10 / 2.4.
 - Free MBs: "Tap Below to Claim" banner is claimable, NOT proof. Proof needs tomorrow timer / availed. Scroll down fast (550ms checks, up to 6) to yellow CLAIM before any day-row fallback; never already-claimed without scroll/proof.
 - Quiz: YOU WON + Claim Now is result, not proof — tap Claim Now; proof is "received the reward", then tap X top-right, then mobile home if both done.
 - Faster: loop 450ms, answer/Next waits 650ms, claim waits 900-1200ms, still verify question/screen change, no guessing.
 - Claimed only both Free+Quiz proof (unchanged).
 - Widget/app start: My Telenor opened once direct (single-launch guard), work starts immediately, answers load in parallel, no repeated reopen/Back loop.
-- Tests 107 passed. Build 2.4 code10, 46,172 bytes, SHA-256 81867dd6992478e9b067643fc4bd81c920c02543c988f75cefa232c2ef2d3a9a, cert 3a9c3867…92ed676b same key. version.json still 2.3/code9 until release verified.
+- Tests 107 passed. Build 2.4 code10, 46,172 bytes, SHA-256 81867dd6992478e9b067643fc4bd81c920c02543c988f75cefa232c2ef2d3a9a, cert 3a9c3867…92ed676b same key. version.json updated to 2.4/code10 only after Release v2.4 APK re-download, SHA+cert verified.
 - Not tested: real phone.
