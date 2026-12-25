@@ -1,3 +1,11 @@
+## v2.20 (versionCode 26) — Auto MBs Collect (Clean UNDO Release)
+- Removed Zong 100% (code, widget, resources, permissions, queries, prefs keys, tests).
+- Removed Private DNS Toggle 100% (all `com.ibrahim.privatednstoggle` classes, tests, widgets, Accessibility service, `phone_settings_map.json`, resources, Urdu/API35 overrides, `WRITE_SECURE_SETTINGS` & `ACCESS_NETWORK_STATE` permissions).
+- Restored exact v2.16 Telenor-only behaviour: **Free MBs** and **Play & Win** only (`QuizLogic`, `QuizAccessibilityService`, `AnswersLoader`, `A11yCheck`, `UpdateFileProvider` byte-identical to v2.16).
+- Renamed app everywhere visible to **Auto MBs Collect** (launcher label, titles, Accessibility label, widget label & header, setup instructions, debug report, update prompt, README).
+- Added idempotent one-time v2.20 upgrade migration in `Store.migrate()` to clean orphaned Zong/DNS keys from `"tqa"`, delete `"dns"`/`"dns_debug"`/`"switch_history"`/`"dns_latency"` SharedPreferences files, and cancel legacy `JobScheduler` jobs `6102` and `6001`.
+- Kept `current/answers.json` byte-for-byte unchanged, same package `com.ibrahim.telenorquizauto`, same signing cert pin, and same auto-update mechanism.
+
 ## v2.19 (versionCode 25) — MBs + DNS Collect
 - Removed the broken v2.18 simplified DNS implementation completely (7 Java classes, 4 XML resources, AccessibilitySettings hook, orphaned `tqa` prefs keys).
 - Embedded the complete **Private DNS Toggle v6.1.1** app directly inside `com.ibrahim.privatednstoggle` (36 core Java classes, bundled `phone_settings_map.json` OEM map, Urdu localization, dark/light themes, DoT latency probe, switch history, debug log, both `DnsWidget` and `SmallDnsWidget`).

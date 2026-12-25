@@ -1,12 +1,4 @@
-# Keep both app packages (accessed reflectively via manifest/R/widgets).
+# Fixes M28: keep app classes (accessed reflectively via manifest/R),
+# but do not blanket-suppress every warning.
 -keep class com.ibrahim.telenorquizauto.** { *; }
--keep class com.ibrahim.privatednstoggle.DnsAccessibilityService { *; }
--keep class com.ibrahim.privatednstoggle.DnsWidget { *; }
--keep class com.ibrahim.privatednstoggle.SmallDnsWidget { *; }
--keep class com.ibrahim.privatednstoggle.WidgetToggleReceiver { *; }
--keep class com.ibrahim.privatednstoggle.LatencyJobService { *; }
--keep class com.ibrahim.privatednstoggle.LatencyRefreshReceiver { *; }
--keep class com.ibrahim.privatednstoggle.PackageReplacedReceiver { *; }
--keep class com.ibrahim.privatednstoggle.MainActivity { *; }
--keep class com.ibrahim.privatednstoggle.ToggleActivity { *; }
 -dontwarn android.**

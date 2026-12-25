@@ -1,4 +1,4 @@
-# Telenor Quiz Auto
+# Auto MBs Collect
 
 Android app for Muhammad Ibrahim. It automates the daily free-MB tasks in the
 **My Telenor** app so he does not have to tap through them by hand every day

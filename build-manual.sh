@@ -48,7 +48,7 @@ fi
 KS_PASS="${KEYSTORE_PASSWORD:-android}"
 K_PASS="${KEY_PASSWORD:-$KS_PASS}"
 K_ALIAS="${KEY_ALIAS:-tqa}"
-echo "Building MBs + DNS Collect $VERSION_NAME ($VERSION_CODE)"
+echo "Building Auto MBs Collect $VERSION_NAME ($VERSION_CODE)"
 WORK=build-manual; rm -rf "$WORK"; mkdir -p "$WORK/compiled" "$WORK/gen" "$WORK/classes" "$WORK/dex"
 # Fixes M29: remove stale output first.
 rm -f TelenorQuizAuto.apk "$WORK/aligned.apk" "$WORK/app.apk" "$WORK/unsigned.apk"
@@ -59,7 +59,7 @@ sed "s|<manifest|<manifest package=\"com.ibrahim.telenorquizauto\" android:versi
 grep -q "package=\"com.ibrahim.telenorquizauto\"" "$WORK/AndroidManifest.xml" || { echo "ERROR: manifest package injection failed" >&2; exit 1; }
 grep -q "versionCode=\"$VERSION_CODE\"" "$WORK/AndroidManifest.xml" || { echo "ERROR: manifest versionCode injection failed" >&2; exit 1; }
 "$BT/aapt2" compile --dir app/src/main/res -o "$WORK/compiled/res.zip"
-"$BT/aapt2" link -I "$JAR" --manifest "$WORK/AndroidManifest.xml" --java "$WORK/gen" -A app/src/main/assets --min-sdk-version 26 --target-sdk-version 35 -o "$WORK/unsigned.apk" "$WORK/compiled/res.zip"
+"$BT/aapt2" link -I "$JAR" --manifest "$WORK/AndroidManifest.xml" --java "$WORK/gen" --min-sdk-version 26 --target-sdk-version 35 -o "$WORK/unsigned.apk" "$WORK/compiled/res.zip"
 find app/src/main/java "$WORK/gen" -name '*.java' > "$WORK/sources.txt"
 # Fixes M29: --release 8 instead of deprecated -source/-target.
 if javac --help 2>&1 | grep -q -- '--release'; then

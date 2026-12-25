@@ -11,44 +11,6 @@ public class QuizAccessibilityService extends AccessibilityService{
  // Fixes M2: single re-entrancy guard for process() (main thread, but
  // onAccessibilityEvent + handler loop can interleave).
  private boolean inProcess=false;
- private final ZongHandler zongHandler=new ZongHandler();
- synchronized boolean beginZongClaim(){
-  Store.migrate(this);
-  if(claimStarting||Store.running(this))return false;
-  if(!A11yCheck.reallyOn(this)){Store.setPartFailure(this,"zong","Accessibility is OFF. Turn it ON first.");return false;}
-  Intent i=getPackageManager().getLaunchIntentForPackage(Config.ZONG_PACKAGE);
-  if(i==null){Store.setPartFailure(this,"zong","MyZong app not found.");Store.log(this,"MyZong not installed");return false;}
-  claimStarting=true;
-  Store.nextGeneration(this);
-  try{
-   zongHandler.reset();
-   Store.setActive(this,true,ZongLogic.MODE_ZONG,false);startLoop();
-   i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-   try{startActivity(i);}catch(Exception e){
-    Store.setActive(this,false);
-    Store.setPartFailure(this,"zong","Could not open MyZong.");
-    Store.log(this,"MyZong startActivity failed: "+e.getMessage());
-    return false;}
-  }finally{claimStarting=false;}
-  toast("Claiming Free Zong MBs… Do not touch screen.");
-  Store.log(this,"MyZong opened; work started");
-  return true;
- }
- void zongFinish(String msg){
-  Store.setPartFailure(this,"zong",msg);
-  Store.setActive(this,false);
-  Store.log(this,msg);
-  toast(QuizLogic.shortFailure(msg));
- }
- void zongSuccessHome(String msg){
-  boolean ok=performGlobalAction(GLOBAL_ACTION_HOME);
-  Store.log(this,"Zong HOME action "+(ok?"ok":"returned false"));
-  Store.p(this).edit().remove("zong_fail").remove("zong_fail_date").commit();
-  Store.setActive(this,false);
-  Store.log(this,msg);
-  toast(msg);
- }
- void zongScrollDown(AccessibilityNodeInfo root){scrollStep(root,"zong");}
  synchronized boolean beginClaim(){return beginClaim(false,QuizLogic.MODE_ALL);}
  // App-only single-part buttons (v2.8): MODE_FREE runs only Free MBs,
  // MODE_QUIZ runs only the Play & Win quiz. Main Claim / Re-check /
@@ -176,19 +138,6 @@ public class QuizAccessibilityService extends AccessibilityService{
   if(now-stageSince>stageLimit){finish("Stopped: timeout in stage "+stage+". Send debug report.");return;}
   root=getRootInActiveWindow();
   String pkg=(root==null||root.getPackageName()==null)?"":root.getPackageName().toString();
-  if(Store.runMode(this)==ZongLogic.MODE_ZONG){
-   if(!Config.ZONG_PACKAGE.equals(pkg)){
-    if(wrongPkgSince==0)wrongPkgSince=now;
-    if(now-wrongPkgSince>25000)zongFinish("Zong stopped: MyZong did not open.");
-    return;
-   }
-   wrongPkgSince=0;
-   List<AccessibilityNodeInfo> zn=new ArrayList<>();collect(root,zn,owned);
-   StringBuilder za=new StringBuilder();
-   for(AccessibilityNodeInfo n:zn){String t=text(n);if(!t.isEmpty())za.append(t).append(" | ");}
-   zongHandler.process(this,root,zn,za.toString(),now);
-   return;
-  }
   if(!Config.TELENOR_PACKAGE.equals(pkg)){
    if(wrongPkgSince==0)wrongPkgSince=now;
    if(now-wrongPkgSince>25000){
@@ -475,7 +424,7 @@ public class QuizAccessibilityService extends AccessibilityService{
   if(r.width()<=0||r.height()<=0||r.right<=0||r.left>=rb.width())return false;
   if(!freeBoundsSafe(r.top,r.bottom,rb.height(),bottomBarTop(root)))return false;
   return dispatchTapAt(r.centerX(),r.centerY(),t); }
- boolean dispatchTapAt(int x,int y,final String label){
+ private boolean dispatchTapAt(int x,int y,final String label){
   if(x<=0||y<=0)return false;
   Path path=new Path();path.moveTo(x,y);path.lineTo(x+1,y+1);
   return dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(path,0,60)).build(),

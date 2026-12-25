@@ -13,9 +13,9 @@ public class MainActivity extends Activity{
  volatile String pendingApk="",pendingSha="",pendingName="";
  volatile boolean destroyed=false;
  final AtomicBoolean answersLoadRunning=new AtomicBoolean(false);
- TextView claimInfo,answersInfo,failLine,moreChevron,updateInfo,zongInfo,zongFail;
+ TextView claimInfo,answersInfo,failLine,moreChevron,updateInfo;
  LinearLayout updateCard;
- Button freeBtn,playBtn,zongBtn;
+ Button freeBtn,playBtn;
  LinearLayout setupCard,moreBody;
  EditText manual;
  ScrollView scrollView;
@@ -46,10 +46,6 @@ public class MainActivity extends Activity{
  void handleSetupIntent(Intent i){
   if(i!=null&&i.getBooleanExtra("setup",false)&&!A11yCheck.reallyOn(this)){
    toast("Turn ON Accessibility first — see setup above.");
-  }
-  if(i!=null&&i.getBooleanExtra("extra_check_update",false)){
-   i.removeExtra("extra_check_update");
-   checkUpdate();
   }
  }
  protected void onResume(){super.onResume();destroyed=false;lastUiState="";refresh();loadAnswersInfo();autoCheckUpdate();poll.removeCallbacks(tick);poll.postDelayed(tick,1000);}
@@ -112,34 +108,15 @@ public class MainActivity extends Activity{
   // Title + icon-only theme button (vector sun/moon, no text).
   LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
   LinearLayout titles=new LinearLayout(this);titles.setOrientation(LinearLayout.VERTICAL);
-  titles.addView(tv("MBs + DNS Collect",25,text,true));
-  titles.addView(tv("Daily free MBs & Private DNS",13,mut,false));
+  titles.addView(tv("Auto MBs Collect",27,text,true));
+  titles.addView(tv("Daily free MBs, one tap.",14,mut,false));
   top.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
-  boolean dnsOn=false;
-  try{dnsOn=com.ibrahim.privatednstoggle.DnsController.readState(this).isOn();}catch(Exception ignored){}
-  Button dnsTopBtn=btn((dnsOn?"● ":"○ ")+"Private DNS",card,dnsOn?0xFF1F8A80:text);
-  dnsTopBtn.setTextSize(12);
-  dnsTopBtn.setMinHeight(dp(44));dnsTopBtn.setMinimumHeight(dp(44));
-  dnsTopBtn.setPadding(dp(12),dp(6),dp(12),dp(6));
-  dnsTopBtn.setOnClickListener(v->{
-   Intent di=new Intent(this,com.ibrahim.privatednstoggle.MainActivity.class);
-   di.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
-   startActivity(di);
-  });
-  LinearLayout.LayoutParams dnsLp=new LinearLayout.LayoutParams(-2,dp(48));dnsLp.rightMargin=dp(8);
-  top.addView(dnsTopBtn,dnsLp);
   ImageButton theme=new ImageButton(this);
   theme.setImageResource(dark?R.drawable.ic_sun:R.drawable.ic_moon);
   theme.setContentDescription(dark?"Switch to light theme":"Switch to dark theme");
   theme.setBackground(bg(card,16));theme.setPadding(dp(12),dp(12),dp(12),dp(12));
   pressEffect(theme);
-  theme.setOnClickListener(v->{
-   dark=!dark;
-   Store.p(this).edit().putBoolean("dark",dark).apply();
-   try{com.ibrahim.privatednstoggle.Prefs.setLightTheme(this,!dark);
-    com.ibrahim.privatednstoggle.DnsWidget.updateAll(this);}catch(Exception ignored){}
-   build();
-  });
+  theme.setOnClickListener(v->{dark=!dark;Store.p(this).edit().putBoolean("dark",dark).apply();build();});
   top.addView(theme,new LinearLayout.LayoutParams(dp(48),dp(48)));
   root.addView(top);
   // Update banner: auto-check on open, preserved across theme switches.
@@ -158,7 +135,7 @@ public class MainActivity extends Activity{
   setupCard.addView(tv("One-time setup",17,text,true));
   // Fixes H19: Android 14+ restricted-settings guidance.
   setupCard.addView(tv("Turn ON Accessibility so the app can tap My Telenor for you:\n"
-   +"Installed apps → Telenor Quiz Auto → Turn ON → Allow.\n"
+   +"Installed apps → Auto MBs Collect → Turn ON → Allow.\n"
    +"Android 14/15: if the toggle is greyed out, first tap ⋮ (top-right) → Allow restricted settings, then turn it ON.",
    14,mut,false),lp(-1,-2,8));
   Button a11y=btn("Open Accessibility Settings",acc,0xFF1B1F23);
@@ -188,19 +165,6 @@ public class MainActivity extends Activity{
   claimInfo=tv("",15,text,true);info.addView(claimInfo);
   answersInfo=tv("",14,mut,false);info.addView(answersInfo,lp(-1,-2,6));
   root.addView(info,lp(-1,-2,16));
-  // v2.17: Separate Zong section below Telenor (Telenor part untouched).
-  LinearLayout zongCard=new LinearLayout(this);zongCard.setOrientation(LinearLayout.VERTICAL);
-  zongCard.setPadding(dp(20),dp(16),dp(20),dp(16));zongCard.setBackground(cardBg(card,stroke));
-  zongCard.addView(tv("Zong",17,text,true));
-  zongBtn=btn("Claim Free Zong MBs",0xFF7C3AED,0xFFFFFFFF);zongBtn.setTextSize(16);
-  zongBtn.setMinHeight(dp(54));zongBtn.setMinimumHeight(dp(54));
-  zongCard.addView(zongBtn,lp(-1,-2,10));
-  zongBtn.setOnClickListener(v->onZongTap());
-  zongFail=tv("",13,dark?0xFFF0B4A6:0xFFB3261E,false);
-  zongCard.addView(zongFail,lp(-1,-2,6));
-  zongInfo=tv("",13,mut,false);
-  zongCard.addView(zongInfo,lp(-1,-2,4));
-  root.addView(zongCard,lp(-1,-2,16));
   // More (closed by default, state preserved across theme switches).
   LinearLayout moreCard=new LinearLayout(this);moreCard.setOrientation(LinearLayout.VERTICAL);
   moreCard.setPadding(dp(20),dp(6),dp(20),dp(6));moreCard.setBackground(cardBg(card,stroke));
@@ -224,7 +188,7 @@ public class MainActivity extends Activity{
   Button upd=btn("Check for update",dark?0xFF22304D:0xFFF1E8D2,text);
   moreBody.addView(upd,lp(-1,-2,14));
   upd.setOnClickListener(v->checkUpdate());
-  moreBody.addView(tv("Widget: long-press home screen → Widgets → MBs + DNS Collect.",
+  moreBody.addView(tv("Widget: long-press home screen → Widgets → Auto MBs Collect.",
    13,mut,false),lp(-1,-2,14));
   moreCard.addView(moreBody);
   moreHead.setOnClickListener(v->{
@@ -251,7 +215,7 @@ public class MainActivity extends Activity{
   if(log.length()>4000)log=log.substring(0,4000);
   if(last.length()>1500)last=last.substring(0,1500);
   if(dump.length()>4000)dump=dump.substring(0,4000);
-  return "Telenor Quiz Auto "+Config.VERSION_NAME+" ("+Config.VERSION_CODE+")"
+  return "Auto MBs Collect "+Config.VERSION_NAME+" ("+Config.VERSION_CODE+")"
   +"\nAndroid: "+Build.VERSION.RELEASE+" ("+Build.VERSION.SDK_INT+") "+Build.MANUFACTURER+" "+Build.MODEL
   +"\nScreen: "+dm.widthPixels+"x"+dm.heightPixels+" density "+dm.density+" fontScale "+getResources().getConfiguration().fontScale
   +"\nRunning: "+Store.running(this)+" stage "+Store.stage(this)+" mode "+QuizLogic.modeName(Store.runMode(this))
@@ -271,8 +235,6 @@ public class MainActivity extends Activity{
   int runMode=Store.runMode(this);
   boolean recheck=Store.isRecheck(this);
   boolean freeDone=Store.claimedToday(this,"free_mbs_claimed_date");
-  boolean zongDone=Store.claimedToday(this,"zong_claimed_date");
-  String zFail=Store.partFailure(this,"zong");
   boolean quizDone=Store.claimedToday(this,"quiz_claimed_date");
   boolean a11yOn=A11yCheck.reallyOn(this);
   String fail=Store.failure(this);
@@ -280,7 +242,7 @@ public class MainActivity extends Activity{
   String date=Store.p(this).getString("answers_date","");
   boolean ansToday=Store.answersToday(this),ansManual=Store.answersManualToday(this);
   String pend=pendingApk.isEmpty()?"":pendingName;
-  String state=dark+"|"+run+"|"+done+"|"+runMode+"|"+recheck+"|"+freeDone+"|"+quizDone+"|"+zongDone+"|"+zFail+"|"+a11yOn+"|"+fail+"|"+n+"|"+date+"|"+ansToday+"|"+ansManual+"|"+pend;
+  String state=dark+"|"+run+"|"+done+"|"+runMode+"|"+recheck+"|"+freeDone+"|"+quizDone+"|"+a11yOn+"|"+fail+"|"+n+"|"+date+"|"+ansToday+"|"+ansManual+"|"+pend;
   if(state.equals(lastUiState))return;
   lastUiState=state;
   boolean freeRun=run&&runMode==QuizLogic.MODE_FREE;
@@ -303,16 +265,6 @@ public class MainActivity extends Activity{
   answersInfo.setText(ansToday
    ?(ansManual?"Manual answers: ":"Today's answers: ")+n+"  •  "+date
    :"Today's answers: not loaded yet"+(date.isEmpty()?"":"  •  last "+date));
-  if(zongBtn!=null){
-   boolean zRun=run&&runMode==ZongLogic.MODE_ZONG;
-   zongBtn.setText(zRun?"Cancel":ZongLogic.zongLabel(zRun,zongDone));
-   zongBtn.setEnabled(!run||zRun);
-   zongBtn.setBackground(bg(zongDone?(dark?0xFF3A4356:0xFFD8D2C4):0xFF7C3AED,20));
-   zongBtn.setTextColor(zongDone?(dark?0xFFD8D2C4:0xFF5F6B7E):0xFFFFFFFF);
-   zongBtn.setAlpha(zongBtn.isEnabled()?1f:0.55f);
-  }
-  if(zongInfo!=null)zongInfo.setText(zongDone?"Claimed today ✓":"Not claimed yet today");
-  if(zongFail!=null){zongFail.setText(zFail);zongFail.setVisibility(zFail.isEmpty()?View.GONE:View.VISIBLE);}
   setupCard.setVisibility(a11yOn?View.GONE:View.VISIBLE);
   if(updateCard!=null){
    updateCard.setVisibility(pendingApk.isEmpty()?View.GONE:View.VISIBLE);
@@ -331,21 +283,6 @@ public class MainActivity extends Activity{
     ui(()->{lastUiState="";refresh();});
    }
   }).start();
- }
- void onZongTap(){
-  if(Store.running(this)){
-   if(Store.runMode(this)==ZongLogic.MODE_ZONG){Store.cancel(this);toast("Cancelled");}
-   else toast("Already checking…");
-   refresh();return;
-  }
-  if(Store.claimedToday(this,"zong_claimed_date")){
-   Store.p(this).edit().remove("zong_claimed_date").remove("zong_fail").remove("zong_fail_date").commit();
-   Store.updateWidget(this);
-  }
-  if(!A11yCheck.reallyOn(this)){refresh();toast("Turn ON Accessibility first — see setup above.");return;}
-  if(QuizAccessibilityService.instance==null){Store.setPartFailure(this,"zong","Accessibility is starting. Tap again.");refresh();return;}
-  QuizAccessibilityService.instance.beginZongClaim();
-  refresh();
  }
  void onSingleTap(int mode){
   if(manual!=null)Store.p(this).edit().putString("manual",manual.getText().toString()).apply();
@@ -426,7 +363,7 @@ public class MainActivity extends Activity{
   if(url==null||url.isEmpty()){url=Store.pendingApk(this);sha=Store.pendingSha(this);}
   if(url==null||url.isEmpty())return;
   if(Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
-   toast("Allow 'Install unknown apps' for Telenor Quiz Auto, then tap Install update again.");
+   toast("Allow 'Install unknown apps' for Auto MBs Collect, then tap Install update again.");
    try{startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));}
    catch(Exception ignored){}
    return;

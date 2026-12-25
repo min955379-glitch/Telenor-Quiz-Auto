@@ -55,7 +55,7 @@ public class QuizWidget extends AppWidgetProvider{
   v.setInt(R.id.widget_free,"setBackgroundResource",freeDone?R.drawable.widget_btn_grey:R.drawable.widget_btn_gold);
   v.setInt(R.id.widget_play,"setBackgroundResource",quizDone?R.drawable.widget_btn_grey:R.drawable.widget_btn_gold);
   String fail=Store.failure(c);
-  v.setTextViewText(R.id.widget_title,fail.isEmpty()?"Telenor Quiz Auto":QuizLogic.shortFailure(fail));
+  v.setTextViewText(R.id.widget_title,fail.isEmpty()?"Auto MBs Collect":QuizLogic.shortFailure(fail));
   String tok=Store.widgetToken(c);
   Intent freeI=new Intent(c,QuizWidget.class);freeI.setAction(ACTION_CLAIM);
   freeI.putExtra(EXTRA_TOKEN,tok);freeI.putExtra(EXTRA_MODE,QuizLogic.MODE_FREE);

@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
- <string name="app_name">MBs + DNS Collect</string>
- <string name="accessibility_desc">Claims daily free MBs and plays Play &amp; Win quiz in My Telenor, and claims daily Free MBs in MyZong. Checks GitHub over HTTPS for daily answers and updates. No personal data leaves your phone.</string>
- <string name="widget_desc">Telenor Free MBs and Play &amp; Win buttons.</string>
- <string name="zong_widget_desc">Claim daily Free Zong MBs with one tap.</string>
- <string name="dns_accessibility_label">Private DNS Toggle</string>
+ <string name="app_name">Auto MBs Collect</string>
+ <string name="accessibility_desc">Reads the My Telenor Home, Free MBs and Play &amp; Win quiz screens to tap Claim and the correct daily answer. Checks GitHub over HTTPS for daily answers and updates. No personal data leaves your phone.</string>
+ <string name="widget_desc">Claim daily free MBs with one tap.</string>
 </resources>

@@ -1,7 +1,6 @@
 #!/bin/sh
-# Compiles and runs JVM unit tests for MBs + DNS Collect (v2.19).
-# Runs QuizLogicTest (Telenor + Zong + v2.19 checks).
-# For all 24 PrivateDNSToggle JUnit unit tests, run: ./gradlew testDebugUnitTest
+# Compiles and runs the JVM unit tests (QuizLogic + Config, plus any new
+# pure-Java tests). Fixes C2: works via `./run-tests.sh` or `sh run-tests.sh`.
 set -eu
 cd "$(dirname "$0")"
 JAVA_HOME="${JAVA_HOME:-$HOME/tools/jdk17}"
@@ -14,14 +13,9 @@ if [ ! -d "$JAVA_HOME" ]; then
 fi
 PATH="$JAVA_HOME/bin:$PATH"; export PATH
 rm -rf build-test; mkdir -p build-test
+TESTS="$(find app/src/test/java -name '*.java')"
 javac -encoding UTF-8 -d build-test \
   app/src/main/java/com/ibrahim/telenorquizauto/Config.java \
   app/src/main/java/com/ibrahim/telenorquizauto/QuizLogic.java \
-  app/src/main/java/com/ibrahim/telenorquizauto/ZongLogic.java \
-  app/src/test/java/com/ibrahim/telenorquizauto/QuizLogicTest.java
+  $TESTS
 java -cp build-test com.ibrahim.telenorquizauto.QuizLogicTest
-if [ -x ./gradlew ]; then
-  ./gradlew testDebugUnitTest
-else
-  echo "INFO: Run 'gradle testDebugUnitTest' (or Android Studio) to execute all 24 PrivateDNSToggle JUnit tests."
-fi
