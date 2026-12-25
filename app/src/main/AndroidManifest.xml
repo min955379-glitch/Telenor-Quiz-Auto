@@ -3,12 +3,18 @@
  <queries>
   <package android:name="com.telenor.pakistan.mytelenor"/>
   <package android:name="com.zong.customercare"/>
+  <intent><action android:name="android.settings.PRIVATE_DNS_SETTINGS"/></intent>
+  <intent><action android:name="android.settings.WIRELESS_SETTINGS"/></intent>
+  <intent><action android:name="android.settings.SETTINGS"/></intent>
  </queries>
  <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
  <uses-permission android:name="android.permission.VIBRATE"/>
+ <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
  <application android:label="Auto MBs Collect" android:theme="@style/AppTheme" android:icon="@drawable/ic_launcher" android:roundIcon="@drawable/ic_launcher" android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="true">
   <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop" android:windowSoftInputMode="stateHidden|adjustResize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+  <activity android:name=".DnsActivity" android:exported="false" android:label="DNS Mode"/>
   <service android:name=".QuizAccessibilityService" android:exported="true" android:label="Auto MBs Collect" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
    <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
    <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_config"/></service>
@@ -25,6 +31,13 @@
     <action android:name="com.ibrahim.telenorquizauto.ZONG_WIDGET_CLAIM"/>
    </intent-filter>
    <meta-data android:name="android.appwidget.provider" android:resource="@xml/zong_widget_info"/>
+  </receiver>
+  <receiver android:name=".DnsWidget" android:exported="false" android:label="DNS — Auto MBs Collect">
+   <intent-filter>
+    <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+    <action android:name="com.ibrahim.telenorquizauto.DNS_WIDGET_TOGGLE"/>
+   </intent-filter>
+   <meta-data android:name="android.appwidget.provider" android:resource="@xml/dns_widget_info"/>
   </receiver>
   <provider android:name=".UpdateFileProvider" android:authorities="com.ibrahim.telenorquizauto.fileprovider" android:exported="false" android:grantUriPermissions="true">
    <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"/></provider>

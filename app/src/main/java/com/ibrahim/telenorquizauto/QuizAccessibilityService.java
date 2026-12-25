@@ -12,6 +12,7 @@ public class QuizAccessibilityService extends AccessibilityService{
  // onAccessibilityEvent + handler loop can interleave).
  private boolean inProcess=false;
  private final ZongHandler zongHandler=new ZongHandler();
+ private final DnsHandler dnsHandler=new DnsHandler();
  synchronized boolean beginZongClaim(){
   Store.migrate(this);
   if(claimStarting||Store.running(this))return false;
@@ -133,6 +134,15 @@ public class QuizAccessibilityService extends AccessibilityService{
   if(Store.active(this))Store.setFailure(this,"Accessibility turned OFF.");
   Store.updateWidget(this);super.onDestroy();}
  public void onAccessibilityEvent(AccessibilityEvent e){
+  if(DnsEngine.hasPending(this)){
+   AccessibilityNodeInfo dr=getRootInActiveWindow();
+   if(dr!=null){try{String dp=dr.getPackageName()==null?"":dr.getPackageName().toString();
+    if(DnsHandler.isSettingsPackage(dp)){List<AccessibilityNodeInfo> ow=new ArrayList<>(),ns=new ArrayList<>();
+     collect(dr,ns,ow);StringBuilder sb=new StringBuilder();
+     for(AccessibilityNodeInfo n:ns){String t=text(n);if(!t.isEmpty())sb.append(t).append(" | ");}
+     dnsHandler.process(this,dr,ns,sb.toString(),System.currentTimeMillis());
+     for(AccessibilityNodeInfo n:ow){try{n.recycle();}catch(Exception ignored){}}return;}}finally{try{dr.recycle();}catch(Exception ignored){}}}
+  }
   if(!Store.active(this))return;
   startLoop();
   long now=System.currentTimeMillis();
@@ -165,19 +175,18 @@ public class QuizAccessibilityService extends AccessibilityService{
   if(!Store.active(this))return;
   long started=Store.safeLong(this,"started",0),now=System.currentTimeMillis();
   if(started!=runStarted)resetRun(started);
-  boolean zongRun=Store.runMode(this)==ZongLogic.MODE_ZONG;
-  if(now-started>240000){if(zongRun)zongFinish("Zong stopped: 4 minute limit");else finish("Stopped: 4 minute limit");return;}
+  if(now-started>240000){finish("Stopped: 4 minute limit");return;}
   if(now<nextAllowed)return;
-  int stage=zongRun?99:Store.stage(this);
+  int stage=Store.stage(this);
   // Fixes C12: stage 4 is terminal; never run quiz logic on it. If a
   // stale run is somehow still active at stage 4, stop cleanly.
   if(stage==4){finish("Done.");return;}
   if(stage!=lastStage){lastStage=stage;stageSince=now;scrolls=0;stuckScrolls=0;scrollUpMode=false;scrollFlipped=false;noProgressRetries=0;lastProgressAt=now;}
   long stageLimit=stage==3?150000:stage<0?70000:50000;
-  if(!zongRun&&now-stageSince>stageLimit){finish("Stopped: timeout in stage "+stage+". Send debug report.");return;}
+  if(now-stageSince>stageLimit){finish("Stopped: timeout in stage "+stage+". Send debug report.");return;}
   root=getRootInActiveWindow();
   String pkg=(root==null||root.getPackageName()==null)?"":root.getPackageName().toString();
-  if(zongRun){
+  if(Store.runMode(this)==ZongLogic.MODE_ZONG){
    if(!Config.ZONG_PACKAGE.equals(pkg)){
     if(wrongPkgSince==0)wrongPkgSince=now;
     if(now-wrongPkgSince>25000)zongFinish("Zong stopped: MyZong did not open.");

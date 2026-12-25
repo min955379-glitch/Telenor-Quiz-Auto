@@ -4,4 +4,5 @@
  <string name="accessibility_desc">Claims daily free MBs and plays Play &amp; Win quiz in My Telenor, and claims daily Free MBs in MyZong. Checks GitHub over HTTPS for daily answers and updates. No personal data leaves your phone.</string>
  <string name="widget_desc">Telenor Free MBs and Play &amp; Win buttons.</string>
  <string name="zong_widget_desc">Claim daily Free Zong MBs with one tap.</string>
+ <string name="dns_widget_desc">Toggle Private DNS ON or OFF with one tap.</string>
 </resources>

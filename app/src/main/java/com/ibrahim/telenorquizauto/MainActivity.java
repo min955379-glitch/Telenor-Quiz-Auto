@@ -111,6 +111,12 @@ public class MainActivity extends Activity{
   titles.addView(tv("Auto MBs Collect",27,text,true));
   titles.addView(tv("Daily free MBs, one tap.",14,mut,false));
   top.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
+  Button dnsTopBtn=btn("DNS Mode",card,text);dnsTopBtn.setTextSize(12);
+  dnsTopBtn.setMinHeight(dp(44));dnsTopBtn.setMinimumHeight(dp(44));
+  dnsTopBtn.setPadding(dp(12),dp(6),dp(12),dp(6));
+  dnsTopBtn.setOnClickListener(v->startActivity(new Intent(this,DnsActivity.class)));
+  LinearLayout.LayoutParams dnsLp=new LinearLayout.LayoutParams(-2,dp(48));dnsLp.rightMargin=dp(8);
+  top.addView(dnsTopBtn,dnsLp);
   ImageButton theme=new ImageButton(this);
   theme.setImageResource(dark?R.drawable.ic_sun:R.drawable.ic_moon);
   theme.setContentDescription(dark?"Switch to light theme":"Switch to dark theme");

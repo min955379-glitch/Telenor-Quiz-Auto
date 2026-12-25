@@ -58,7 +58,11 @@ public final class ZongLogic{
   if(hasNav&&(a.contains("mb remaining")||a.contains("telecom")||a.contains("digital vas")
      ||a.contains("hello")||a.contains("recharge")||a.contains("free mbs")||a.contains("step counter")))return true;
   if(a.contains("telecom")&&(a.contains("free mbs")||a.contains("my bundles")||a.contains("digital vas")))return true;
-  return false;
+  // Generic other phones/brands: tile or 2 home signals is enough.
+  if(a.contains("free mbs")||a.contains("free mb"))return true;
+  int sig=0;String[] hs={"hello","mb remaining","remaining mb","telecom","digital vas","step counter","my number","current balance","data remaining","zong"};
+  for(String h:hs)if(a.contains(h))sig++;
+  return sig>=2;
  }
  public static boolean hasBottomNav(String s){
   String a=" "+norm(s)+" ";
@@ -74,8 +78,8 @@ public final class ZongLogic{
  public static boolean isDailyRewards(String s){
   String a=norm(s);
   if(isProceedPopup(s)||isPaidGameProofPopup(s))return false;
-  return a.contains("daily rewards")&&(a.contains("free mode")||a.contains("paid mode")
-   ||a.contains("shuffle")||a.contains("tap on bubble")||a.contains("rules")||a.contains("history"));
+  if(a.contains("daily rewards")||a.contains("daily reward"))return a.contains("free mode")||a.contains("paid mode")||a.contains("shuffle")||a.contains("tap on bubble")||a.contains("bubble")||a.contains("rules")||a.contains("history")||a.contains("reward");
+  return (a.contains("shuffle")||a.contains("tap on bubble"))&&(a.contains("free mode")||a.contains("bubble"));
  }
  public static boolean isFreeMode(String s){
   String a=norm(s);
@@ -94,7 +98,7 @@ public final class ZongLogic{
  }
  public static boolean isFreeMbsTile(String s){
   String a=cleanLabel(s);
-  return (a.equals("free mbs")||a.equals("free mb"))&&!isForbidden(s);
+  return (a.equals("free mbs")||a.equals("free mb")||a.equals("free data")||a.equals("daily rewards")||a.equals("daily reward")||a.startsWith("free mbs ")||a.endsWith(" free mbs"))&&!isForbidden(s);
  }
  // Popup after tapping bubble: "Enjoy your free daily reward after this short Ad." + "Proceed"
  public static boolean isProceedPopup(String s){
@@ -134,4 +138,14 @@ public final class ZongLogic{
   if(claimed)return "Claimed ✓";
   return running?"Claiming…":"Claim Free Zong MBs";
  }
+
+ public static boolean isDismissLabel(String s){
+  String a=cleanLabel(s);if(isForbidden(s))return false;
+  return a.equals("skip")||a.equals("close")||a.equals("dismiss")||a.equals("not now")||a.equals("no thanks")||a.equals("later")||a.equals("maybe later")||a.equals("got it")||a.equals("ok")||a.equals("cancel")||isCloseX(s);
+ }
+ public static boolean isAdOrPopup(String s){
+  String a=norm(s);
+  return a.contains("skip ad")||a.contains("advertisement")||a.contains("sponsored")||a.contains("special offer")||a.contains("limited time offer")||a.contains("not now")||a.contains("maybe later");
+ }
+ public static boolean isHomeNavLabel(String s){return cleanLabel(s).equals("home")&&!isForbidden(s);}
 }

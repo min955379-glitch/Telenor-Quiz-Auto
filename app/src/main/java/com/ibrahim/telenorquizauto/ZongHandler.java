@@ -11,9 +11,9 @@ import java.util.*;
 final class ZongHandler{
  // Sub-stages for Zong: 0 open/home, 1 daily rewards, 2 tap bubble, 3 wait/proceed, 4 close proof popup
  private int sub=0,scrolls=0,shuffleTried=0,bubbleTried=0,proceedTried=0,closeTried=0,backs=0;
- private long lastAction=0;
+ private long lastAction=0,loadingSince=0,unknownSince=0;private int dismissTried=0,homeNavTried=0;
  void reset(){
-  sub=0;scrolls=0;shuffleTried=0;bubbleTried=0;proceedTried=0;closeTried=0;backs=0;lastAction=0;
+  sub=0;scrolls=0;shuffleTried=0;bubbleTried=0;proceedTried=0;closeTried=0;backs=0;lastAction=0;loadingSince=0;unknownSince=0;dismissTried=0;homeNavTried=0;
  }
  void process(QuizAccessibilityService svc,AccessibilityNodeInfo root,List<AccessibilityNodeInfo> nodes,String screen,long now){
   if(now<lastAction)return;
@@ -76,10 +76,19 @@ final class ZongHandler{
    }
    return;
   }
-  // Wait for splash/loading screen
+  // Generic popup/ad on any phone: dismiss only safe labels, never offer body.
+  if(ZongLogic.isAdOrPopup(screen)&&dismissTried<4){
+   for(AccessibilityNodeInfo n:nodes){String t=nodeText(n);
+    if(ZongLogic.isDismissLabel(t)){dismissTried++;
+     if(tapNodeOrGesture(svc,n,root,"zong-dismiss")){lastAction=now+1200;Store.log(svc,"Zong: dismissed popup/ad ("+dismissTried+"/4)");return;}}}
+  }
+  // Wait for splash/loading, honest timeout (slow phones get 30s).
   if(ZongLogic.isLoading(screen)){
+   if(loadingSince==0)loadingSince=now;
+   if(now-loadingSince>30000)svc.zongFinish("Zong stopped: MyZong loading too long (30s). Check internet, retry.");
    return;
   }
+  loadingSince=0;
   // Step 4 & 5: Daily Rewards screen
   if(ZongLogic.isDailyRewards(screen)){
    // Paid Mode means today's Free Mode was already used — proof! NEVER play Paid Mode.
@@ -152,7 +161,7 @@ final class ZongHandler{
     String t=nodeText(n);
     if(ZongLogic.isFreeMbsTile(t)){
      Rect r=new Rect();n.getBoundsInScreen(r);
-     if(r.width()>0&&r.height()>0&&r.top>rb.height()*0.15&&r.bottom<rb.height()*0.88){
+     if(r.width()>0&&r.height()>0&&r.top>rb.height()*0.05&&r.bottom<rb.height()*0.94&&r.centerY()>0){
       if(tapNodeOrGesture(svc,n,root,"zong-free-mbs")){
        lastAction=now+1600;
        Store.log(svc,"Zong: opened Free MBs tile");
@@ -161,17 +170,31 @@ final class ZongHandler{
      }
     }
    }
-   if(scrolls<6){
+   if(scrolls<10){
     scrolls++;
     svc.zongScrollDown(root);
     lastAction=now+1000;
-    Store.log(svc,"Zong: scrolling Home to Free MBs ("+scrolls+"/6)");
+    Store.log(svc,"Zong: scrolling Home to Free MBs ("+scrolls+"/10)");
     return;
    }
-   svc.zongFinish("Zong stopped: Free MBs tile not found on Home.");
+   svc.zongFinish("Zong stopped: Free MBs tile not found after scrolling. MyZong layout may differ; send screenshot.");
    return;
   }
-  // Unknown non-home MyZong screen: press Back (up to 6 times) to reach Home.
+  // Unknown screen (other brands/layouts): first search Free MBs tile anywhere.
+  {Rect rb=new Rect();root.getBoundsInScreen(rb);
+   for(AccessibilityNodeInfo n:nodes){String t=nodeText(n);
+    if(ZongLogic.isFreeMbsTile(t)){Rect r=new Rect();n.getBoundsInScreen(r);
+     if(r.width()>0&&r.bottom<rb.height()*0.94&&tapNodeOrGesture(svc,n,root,"zong-free-mbs-any")){
+      lastAction=now+1600;Store.log(svc,"Zong: opened Free MBs tile (generic screen)");return;}}}
+   if(scrolls<10){scrolls++;svc.zongScrollDown(root);lastAction=now+1000;
+    Store.log(svc,"Zong: generic scroll searching Free MBs ("+scrolls+"/10)");return;}
+   if(homeNavTried<2){for(AccessibilityNodeInfo n:nodes){String t=nodeText(n);
+    if(ZongLogic.isHomeNavLabel(t)){Rect r=new Rect();n.getBoundsInScreen(r);
+     if(r.centerY()>rb.height()*0.75){homeNavTried++;scrolls=0;
+      if(tapNodeOrGesture(svc,n,root,"zong-home-nav")){lastAction=now+1400;Store.log(svc,"Zong: tapped Home tab");return;}}}}}
+  }
+  if(unknownSince==0)unknownSince=now;
+  if(now-unknownSince>45000){svc.zongFinish("Zong stopped: unknown MyZong screen 45s. Send screenshot.");return;}
   if(backs<6){
    backs++;
    svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
