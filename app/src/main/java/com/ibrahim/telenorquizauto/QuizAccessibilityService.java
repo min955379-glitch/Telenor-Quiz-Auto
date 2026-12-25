@@ -344,15 +344,14 @@ public class QuizAccessibilityService extends AccessibilityService{
     boolean tapped=false;String method="";
     if(freeClaimTried==0){tapped=tapGestureSafe(claimNode,root,true);method="gesture-center";}
     else if(freeClaimTried==1){tapped=tapSafeNode(claimNode,root,false,true);method="action-click";}
-    else if(freeClaimTried==2&&dayCenterY>0&&QuizLogic.isFreeMbsClaimable(screen)){tapped=tapFreeClaimRowCoords(root,dayCenterY);method="row-right-coords";}
+    else if(freeClaimTried==2&&dayCenterY>0&&!QuizLogic.isFreeMbsProof(screen)){tapped=tapFreeClaimRowCoords(root,dayCenterY);method="row-right-coords";}
     else{tapped=tapGestureSafe(claimNode,root,true);method="gesture-retry";}
     if(!tapped&&!QuizLogic.isFreeMbsProof(screen)){tapped=dispatchTapAt(cr.centerX(),cr.centerY(),"free-claim-direct");method="direct-center";}
     if(tapped){mark(3000);freeClaimTried++;Store.log(this,"Free MBs: "+method+" DAY "+todayDay+" en="+claimNode.isEnabled()+" click="+claimNode.isClickable()+" ["+cr.left+","+cr.top+","+cr.right+","+cr.bottom+"] (try "+freeClaimTried+"/4)");return;}
    }
-   if(dayCenterY>0&&!QuizLogic.isFreeMbsProof(screen)&&tapFreeClaimRowCoords(root,dayCenterY)){
-    mark(3000);freeClaimTried++;Store.log(this,"Free MBs: tapped right-side CLAIM area DAY "+todayDay+" y="+dayCenterY+" (try "+freeClaimTried+"/4)");return;}
-   if(freeClaimTried>0)return;
-   if(scrolls<6&&stuckScrolls<2){scrolls++;scrollDirectional(root,screen);mark(600);Store.log(this,"Free MBs: scrolling to CLAIM ("+scrolls+")");return;}
+   // ECC gate v2.16: no blind row tap without a visible CLAIM node, and
+   // scrolling stays allowed between tap tries (scroll-down CLAIM fix).
+   if(scrolls<10&&stuckScrolls<2){scrolls++;scrollDirectional(root,screen);mark(1100);Store.log(this,"Free MBs: scrolling to CLAIM ("+scrolls+", tries "+freeClaimTried+")");return;}
    freeDone(screen,"Free MBs failed: claim button not found.");return;
   }
   // Home: tap Free MBs tile only when fully visible above the bottom bar and not a top header.
@@ -374,6 +373,14 @@ public class QuizAccessibilityService extends AccessibilityService{
     Rect r=new Rect();n.getBoundsInScreen(r);
     if(r.width()>0&&r.height()>0&&r.centerY()>0)return r.centerY();}}
   return 0; }
+ // Free MBs screen has no bottom nav bar and only a thin top app bar (~10%),
+ // so allow CLAIM buttons across 8%–96% height even after scrolling down.
+ private boolean freeBoundsSafe(int top,int bottom,int screenH,int barTop){
+  if(screenH<=0||bottom<=top)return false;
+  int minTop=(int)(screenH*0.08);
+  int maxBot=barTop>0?barTop:(int)(screenH*0.96);
+  return bottom>minTop&&top<maxBot&&((top+bottom)/2)>minTop&&((top+bottom)/2)<maxBot;
+ }
  private AccessibilityNodeInfo findBestFreeClaimNode(List<AccessibilityNodeInfo> nodes,AccessibilityNodeInfo root,String screen,int dayCenterY){
   Rect rb=new Rect();root.getBoundsInScreen(rb);int barTop=bottomBarTop(root);
   List<AccessibilityNodeInfo> cands=new ArrayList<>();
@@ -381,10 +388,10 @@ public class QuizAccessibilityService extends AccessibilityService{
    if(!QuizLogic.isClaimButton(t)&&!QuizLogic.claimNowAllowed(t,screen,false))continue;
    Rect r=new Rect();n.getBoundsInScreen(r);
    if(r.width()<=0||r.height()<=0||r.right<=0||r.left>=rb.width())continue;
-   if(!QuizLogic.tileSafe(r.top,r.bottom,rb.height(),barTop))continue;
-   if(QuizLogic.isHeaderPosition(r.top,r.bottom,rb.height()))continue;
+   if(!freeBoundsSafe(r.top,r.bottom,rb.height(),barTop))continue;
    cands.add(n);}
   if(cands.isEmpty())return null;
+  if(dayCenterY<=0&&cands.size()>1)return null; // ambiguous: scroll, never guess wrong day
   int[] ys=new int[cands.size()];
   for(int i=0;i<cands.size();i++){Rect r=new Rect();cands.get(i).getBoundsInScreen(r);ys[i]=r.centerY();}
   int idx=QuizLogic.closestClaimIndex(ys,dayCenterY);
@@ -392,8 +399,7 @@ public class QuizAccessibilityService extends AccessibilityService{
  private boolean tapFreeClaimRowCoords(AccessibilityNodeInfo root,int dayCenterY){
   Rect rb=new Rect();root.getBoundsInScreen(rb);
   if(rb.width()<=0||rb.height()<=0||dayCenterY<=0)return false;
-  if(!QuizLogic.tileSafe(dayCenterY-20,dayCenterY+20,rb.height(),bottomBarTop(root)))return false;
-  if(QuizLogic.isHeaderPosition(dayCenterY-20,dayCenterY+20,rb.height()))return false;
+  if(!freeBoundsSafe(dayCenterY-20,dayCenterY+20,rb.height(),bottomBarTop(root)))return false;
   return dispatchTapAt((int)(rb.width()*0.86f),dayCenterY,"free-row"); }
  // Tap the OK button inside the Free MBs "Congratulations" popup (works
  // regardless of day/position/amount), falling back to direct center tap
@@ -416,7 +422,7 @@ public class QuizAccessibilityService extends AccessibilityService{
   if(!isNodeEnabled(n))return false;
   Rect r=new Rect();n.getBoundsInScreen(r);Rect rb=new Rect();root.getBoundsInScreen(rb);
   if(r.width()<=0||r.height()<=0||r.right<=0||r.left>=rb.width())return false;
-  if(!QuizLogic.tileSafe(r.top,r.bottom,rb.height(),bottomBarTop(root)))return false;
+  if(!freeBoundsSafe(r.top,r.bottom,rb.height(),bottomBarTop(root)))return false;
   return dispatchTapAt(r.centerX(),r.centerY(),t); }
  private boolean dispatchTapAt(int x,int y,final String label){
   if(x<=0||y<=0)return false;

@@ -15,7 +15,7 @@ public class MainActivity extends Activity{
  final AtomicBoolean answersLoadRunning=new AtomicBoolean(false);
  TextView claimInfo,answersInfo,failLine,moreChevron,updateInfo;
  LinearLayout updateCard;
- Button claimBtn,recheckBtn,freeBtn,playBtn;
+ Button freeBtn,playBtn;
  LinearLayout setupCard,moreBody;
  EditText manual;
  ScrollView scrollView;
@@ -143,27 +143,17 @@ public class MainActivity extends Activity{
   a11y.setOnClickListener(v->{try{startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));}
    catch(Exception e){toast("Open Settings → Accessibility yourself");}});
   root.addView(setupCard,lp(-1,-2,24));
-  // One main button.
-  claimBtn=btn("Claim MBs",acc,0xFF1B1F23);claimBtn.setTextSize(19);
-  claimBtn.setMinHeight(dp(66));claimBtn.setMinimumHeight(dp(66));
-  root.addView(claimBtn,lp(-1,-2,24));
-  claimBtn.setOnClickListener(v->onClaimTap());
-  // Re-check: always visible, even when Claimed ✓. Clears false
-  // claimed proof and runs Free MBs + Quiz check/claim again.
-  recheckBtn=btn("Re-check",dark?0xFF22304D:0xFFF1E8D2,text);recheckBtn.setTextSize(17);
-  root.addView(recheckBtn,lp(-1,-2,12));
-  recheckBtn.setOnClickListener(v->onRecheckTap());
-  // App-only single-part buttons (v2.8): Free MBs runs only Free MBs,
-  // Play & Win runs only the quiz. Main Claim / Re-check / widget above
-  // and outside the app are unchanged.
+  // v2.16: ONLY two buttons remain: Free MBs and Play & Win.
   LinearLayout singleRow=new LinearLayout(this);
-  freeBtn=btn("Free MBs",dark?0xFF22304D:0xFFF1E8D2,text);freeBtn.setTextSize(16);
-  playBtn=btn("Play & Win",dark?0xFF22304D:0xFFF1E8D2,text);playBtn.setTextSize(16);
+  freeBtn=btn("Free MBs",acc,0xFF1B1F23);freeBtn.setTextSize(17);
+  freeBtn.setMinHeight(dp(62));freeBtn.setMinimumHeight(dp(62));
+  playBtn=btn("Play & Win",dark?0xFF22304D:0xFFF1E8D2,text);playBtn.setTextSize(17);
+  playBtn.setMinHeight(dp(62));playBtn.setMinimumHeight(dp(62));
   LinearLayout.LayoutParams half=new LinearLayout.LayoutParams(0,-2,1);
   LinearLayout.LayoutParams halfGap=new LinearLayout.LayoutParams(0,-2,1);
   halfGap.leftMargin=dp(12);
   singleRow.addView(freeBtn,half);singleRow.addView(playBtn,halfGap);
-  root.addView(singleRow,lp(-1,-2,12));
+  root.addView(singleRow,lp(-1,-2,24));
   freeBtn.setOnClickListener(v->onSingleTap(QuizLogic.MODE_FREE));
   playBtn.setOnClickListener(v->onSingleTap(QuizLogic.MODE_QUIZ));
   failLine=tv("",14,dark?0xFFF0B4A6:0xFFB3261E,false);
@@ -240,7 +230,7 @@ public class MainActivity extends Activity{
   +"\nLast failed/current screen texts:\n"+QuizLogic.redact(last)
   +"\nScreen dump (text | id click en sel bounds):\n"+dump;}
  void refresh(){
-  if(claimBtn==null||!alive())return;
+  if(freeBtn==null||playBtn==null||!alive())return;
   boolean run=Store.running(this),done=Store.doneToday(this);
   int runMode=Store.runMode(this);
   boolean recheck=Store.isRecheck(this);
@@ -255,25 +245,18 @@ public class MainActivity extends Activity{
   String state=dark+"|"+run+"|"+done+"|"+runMode+"|"+recheck+"|"+freeDone+"|"+quizDone+"|"+a11yOn+"|"+fail+"|"+n+"|"+date+"|"+ansToday+"|"+ansManual+"|"+pend;
   if(state.equals(lastUiState))return;
   lastUiState=state;
-  String label=QuizLogic.claimLabel(run,done,runMode);
-  claimBtn.setText(label);
-  claimBtn.setEnabled(QuizLogic.claimEnabled(done));
-  claimBtn.setBackground(bg(done?(dark?0xFF3A4356:0xFFD8D2C4):0xFFD9972B,20));
-  claimBtn.setTextColor(done?(dark?0xFFD8D2C4:0xFF5F6B7E):0xFF1B1F23);
-  if(recheckBtn!=null){
-   recheckBtn.setVisibility(QuizLogic.recheckVisible(run,done)?View.VISIBLE:View.GONE);
-   recheckBtn.setEnabled(QuizLogic.recheckEnabled(run));
-   recheckBtn.setText(QuizLogic.recheckLabel(run,recheck));
-   recheckBtn.setAlpha(run?0.55f:1f);
-  }
-  if(freeBtn!=null&&playBtn!=null){
-   freeBtn.setText(QuizLogic.singleLabel(QuizLogic.MODE_FREE,run,runMode,freeDone));
-   playBtn.setText(QuizLogic.singleLabel(QuizLogic.MODE_QUIZ,run,runMode,quizDone));
-   freeBtn.setEnabled(QuizLogic.singleEnabled(run,freeDone));
-   playBtn.setEnabled(QuizLogic.singleEnabled(run,quizDone));
-   freeBtn.setAlpha(freeBtn.isEnabled()?1f:0.55f);
-   playBtn.setAlpha(playBtn.isEnabled()?1f:0.55f);
-  }
+  boolean freeRun=run&&runMode==QuizLogic.MODE_FREE;
+  boolean quizRun=run&&runMode==QuizLogic.MODE_QUIZ;
+  freeBtn.setText(freeRun?"Cancel":QuizLogic.singleLabel(QuizLogic.MODE_FREE,run,runMode,freeDone));
+  playBtn.setText(quizRun?"Cancel":QuizLogic.singleLabel(QuizLogic.MODE_QUIZ,run,runMode,quizDone));
+  freeBtn.setEnabled(!run||freeRun);
+  playBtn.setEnabled(!run||quizRun);
+  freeBtn.setBackground(bg(freeDone?(dark?0xFF3A4356:0xFFD8D2C4):0xFFD9972B,20));
+  freeBtn.setTextColor(freeDone?(dark?0xFFD8D2C4:0xFF5F6B7E):0xFF1B1F23);
+  playBtn.setBackground(bg(quizDone?(dark?0xFF3A4356:0xFFD8D2C4):(dark?0xFF22304D:0xFFF1E8D2),20));
+  playBtn.setTextColor(quizDone?(dark?0xFFD8D2C4:0xFF5F6B7E):(dark?0xFFF7F2E7:0xFF16233C));
+  freeBtn.setAlpha(freeBtn.isEnabled()?1f:0.55f);
+  playBtn.setAlpha(playBtn.isEnabled()?1f:0.55f);
   failLine.setText(fail);failLine.setVisibility(fail.isEmpty()?View.GONE:View.VISIBLE);
   claimInfo.setText(done?"Claimed today ✓"
    :freeDone?"Free MBs ✓ — Quiz not yet"
@@ -301,38 +284,19 @@ public class MainActivity extends Activity{
    }
   }).start();
  }
- void onClaimTap(){
-  if(manual!=null)Store.p(this).edit().putString("manual",manual.getText().toString()).apply();
-  if(Store.doneToday(this)){refresh();return;}
-  if(Store.running(this)){Store.cancel(this);toast("Cancelled");refresh();return;}
-  if(!A11yCheck.reallyOn(this)){
-   refresh();toast("Turn ON Accessibility first — see setup above.");return;}
-  if(QuizAccessibilityService.instance==null){
-   Store.setFailure(this,"Accessibility is starting. Tap again.");refresh();return;}
-  QuizAccessibilityService.instance.beginClaim();
-  refresh();
- }
- void onRecheckTap(){
-  if(manual!=null)Store.p(this).edit().putString("manual",manual.getText().toString()).apply();
-  if(Store.running(this)){toast("Already checking…");refresh();return;}
-  if(!A11yCheck.reallyOn(this)){
-   refresh();toast("Turn ON Accessibility first — see setup above.");return;}
-  if(QuizAccessibilityService.instance==null){
-   Store.setFailure(this,"Accessibility is starting. Tap Re-check again.");refresh();return;}
-  // Clears false claimed proof inside beginClaim(true), then full run.
-  QuizAccessibilityService.instance.beginClaim(true);
-  refresh();
- }
  void onSingleTap(int mode){
   if(manual!=null)Store.p(this).edit().putString("manual",manual.getText().toString()).apply();
+  if(Store.running(this)){
+   if(Store.runMode(this)==mode){Store.cancel(this);toast("Cancelled");}
+   else toast("Already checking…");
+   refresh();return;
+  }
   boolean partDone=Store.claimedToday(this,
    mode==QuizLogic.MODE_FREE?"free_mbs_claimed_date":"quiz_claimed_date");
-  // Fixes M13: claimed single part can be re-run explicitly (re-check of
-  // that part): clear its proof then run. Buttons stay enabled for this.
-  if(partDone&&!Store.running(this)){
+  // Claimed single part can be re-run explicitly by tapping it again.
+  if(partDone){
    Store.clearSingleProof(this,mode==QuizLogic.MODE_FREE?"free_mbs_claimed_date":"quiz_claimed_date");
   }
-  if(Store.running(this)){toast("Already checking…");refresh();return;}
   if(!A11yCheck.reallyOn(this)){
    refresh();toast("Turn ON Accessibility first — see setup above.");return;}
   if(QuizAccessibilityService.instance==null){

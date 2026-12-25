@@ -59,7 +59,7 @@ public final class QuizLogic {
  public static boolean isFreeMbsClaimable(String s){ String a=norm(s); return a.contains("tap below to claim"); }
  public static boolean isFreeMbsDone(String s){ String a=norm(s);
   if(isFreeMbsClaimable(s))return false; // banner says claimable: NOT proof
-  boolean timer=a.matches(".*\\d+\\s*hrs.*")||a.matches(".*\\d+\\s*hr\\b.*")||a.matches(".*\\b\\d{1,2} \\d{2}( \\d{2})?\\b.*")||a.matches(".*\\d+\\s*min.*"); // norm() strips ':' so HH:MM:SS arrives as "HH MM SS"
+  boolean timer=a.matches(".*\\d+\\s*hrs.*")||a.matches(".*\\d+\\s*hr\\b.*")||a.matches(".*\\d{1,2}[: ]\\d{2}.*")||a.matches(".*\\d+\\s*min.*");
   return (a.contains("tomorrow s reward will be ready")&&timer)||a.contains("already availed")||a.contains("already collected")||a.contains("already claimed")||((a.contains("next reward")||a.contains("reward is ready"))&&timer); }
  // Claimed is marked ONLY on a proof screen, never because a button was tapped.
  // Fixes H2: broader proof phrases.
