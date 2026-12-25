@@ -1,44 +1,159 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
  <queries>
   <package android:name="com.telenor.pakistan.mytelenor"/>
   <package android:name="com.zong.customercare"/>
+  <package android:name="com.android.settings"/>
+  <package android:name="com.samsung.android.settings"/>
+  <package android:name="com.miui.settings"/>
+  <package android:name="com.xiaomi.settings"/>
+  <package android:name="com.coloros.settings"/>
+  <package android:name="com.coloros.wirelesssettings"/>
+  <package android:name="com.oplus.settings"/>
+  <package android:name="com.oplus.wirelesssettings"/>
+  <package android:name="com.heytap.settings"/>
+  <package android:name="com.oppo.settings"/>
+  <package android:name="com.realme.settings"/>
+  <package android:name="com.oneplus.settings"/>
+  <package android:name="com.vivo.settings"/>
+  <package android:name="com.bbk.settings"/>
+  <package android:name="com.iqoo.settings"/>
+  <package android:name="com.huawei.settings"/>
+  <package android:name="com.hihonor.settings"/>
+  <package android:name="com.transsion.settings"/>
+  <package android:name="com.infinix.settings"/>
+  <package android:name="com.tecno.settings"/>
+  <package android:name="com.itel.settings"/>
+  <package android:name="com.motorola.settings"/>
+  <package android:name="com.lge.settings"/>
+  <package android:name="com.sony.settings"/>
+  <package android:name="com.sonymobile.settings"/>
+  <package android:name="com.asus.settings"/>
+  <package android:name="com.nothing.settings"/>
+  <package android:name="com.lenovo.settings"/>
+  <package android:name="com.zte.settings"/>
+  <package android:name="com.nubia.settings"/>
+  <package android:name="com.meizu.settings"/>
+  <package android:name="com.htc.settings"/>
+  <package android:name="com.hmd.settings"/>
+  <package android:name="com.sharp.settings"/>
+  <package android:name="com.google.android.settings"/>
   <intent><action android:name="android.settings.PRIVATE_DNS_SETTINGS"/></intent>
   <intent><action android:name="android.settings.WIRELESS_SETTINGS"/></intent>
   <intent><action android:name="android.settings.SETTINGS"/></intent>
+  <intent><action android:name="android.settings.APPLICATION_DEVELOPMENT_SETTINGS"/></intent>
+  <intent><action android:name="android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS"/></intent>
  </queries>
  <uses-permission android:name="android.permission.INTERNET"/>
  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
  <uses-permission android:name="android.permission.VIBRATE"/>
- <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
- <application android:label="Auto MBs Collect" android:theme="@style/AppTheme" android:icon="@drawable/ic_launcher" android:roundIcon="@drawable/ic_launcher" android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="true">
-  <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop" android:windowSoftInputMode="stateHidden|adjustResize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
-  <activity android:name=".DnsActivity" android:exported="false" android:label="DNS Mode"/>
-  <service android:name=".QuizAccessibilityService" android:exported="true" android:label="Auto MBs Collect" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+ <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions"/>
+ <application
+     android:label="@string/app_name"
+     android:theme="@style/AppTheme"
+     android:icon="@drawable/ic_launcher"
+     android:roundIcon="@drawable/ic_launcher"
+     android:allowBackup="false"
+     android:fullBackupContent="false"
+     android:dataExtractionRules="@xml/data_extraction_rules"
+     android:usesCleartextTraffic="false"
+     android:supportsRtl="true">
+  <!-- Host app: MBs + DNS Collect launcher (Telenor + Zong + Unified Updater) -->
+  <activity
+      android:name=".MainActivity"
+      android:exported="true"
+      android:launchMode="singleTop"
+      android:windowSoftInputMode="stateHidden|adjustResize">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/>
+    <category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity>
+
+  <!-- Complete embedded Private DNS Toggle v6.1.1 (no second launcher icon) -->
+  <activity
+      android:name="com.ibrahim.privatednstoggle.MainActivity"
+      android:exported="true"
+      android:windowSoftInputMode="adjustResize"/>
+  <activity
+      android:name="com.ibrahim.privatednstoggle.ToggleActivity"
+      android:exported="false"
+      android:taskAffinity=""
+      android:theme="@android:style/Theme.Translucent.NoTitleBar"
+      android:excludeFromRecents="true"/>
+
+  <!-- Accessibility Service 1: Telenor + Zong ONLY (unchanged) -->
+  <service
+      android:name=".QuizAccessibilityService"
+      android:exported="true"
+      android:label="MBs Collect (Telenor &amp; Zong)"
+      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
    <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
-   <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_config"/></service>
-  <receiver android:name=".QuizWidget" android:exported="false" android:label="Telenor — Auto MBs Collect">
+   <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_config"/>
+  </service>
+
+  <!-- Accessibility Service 2: Private DNS Toggle (Settings ONLY, unchanged) -->
+  <service
+      android:name="com.ibrahim.privatednstoggle.DnsAccessibilityService"
+      android:exported="true"
+      android:label="@string/dns_accessibility_label"
+      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+   <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+   <meta-data android:name="android.accessibilityservice" android:resource="@xml/dns_accessibility_config"/>
+  </service>
+
+  <!-- DNS-over-TLS Latency probe job (Job ID 6102) -->
+  <service
+      android:name="com.ibrahim.privatednstoggle.LatencyJobService"
+      android:exported="false"
+      android:permission="android.permission.BIND_JOB_SERVICE"/>
+
+  <!-- Widget 1: Telenor (Free MBs + Play & Win) -->
+  <receiver android:name=".QuizWidget" android:exported="false" android:label="Telenor — MBs Collect">
    <intent-filter>
     <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
     <action android:name="com.ibrahim.telenorquizauto.WIDGET_CLAIM"/>
    </intent-filter>
    <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info"/>
   </receiver>
-  <receiver android:name=".ZongWidget" android:exported="false" android:label="Zong — Auto MBs Collect">
+
+  <!-- Widget 2: Zong (Claim Free Zong MBs) -->
+  <receiver android:name=".ZongWidget" android:exported="false" android:label="Zong — MBs Collect">
    <intent-filter>
     <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
     <action android:name="com.ibrahim.telenorquizauto.ZONG_WIDGET_CLAIM"/>
    </intent-filter>
    <meta-data android:name="android.appwidget.provider" android:resource="@xml/zong_widget_info"/>
   </receiver>
-  <receiver android:name=".DnsWidget" android:exported="false" android:label="DNS — Auto MBs Collect">
-   <intent-filter>
-    <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-    <action android:name="com.ibrahim.telenorquizauto.DNS_WIDGET_TOGGLE"/>
-   </intent-filter>
-   <meta-data android:name="android.appwidget.provider" android:resource="@xml/dns_widget_info"/>
+
+  <!-- Widget 3: Private DNS Full (ON/OFF + status + latency) -->
+  <receiver android:name="com.ibrahim.privatednstoggle.DnsWidget" android:exported="true" android:label="@string/widget_label">
+   <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+   <meta-data android:name="android.appwidget.provider" android:resource="@xml/dns_full_widget_info"/>
   </receiver>
-  <provider android:name=".UpdateFileProvider" android:authorities="com.ibrahim.telenorquizauto.fileprovider" android:exported="false" android:grantUriPermissions="true">
-   <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"/></provider>
- </application></manifest>
+
+  <!-- Widget 4: Private DNS Small (compact resizable ON/OFF) -->
+  <receiver android:name="com.ibrahim.privatednstoggle.SmallDnsWidget" android:exported="true" android:label="@string/widget_small_label">
+   <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+   <meta-data android:name="android.appwidget.provider" android:resource="@xml/dns_small_widget_info"/>
+  </receiver>
+
+  <!-- Private DNS Toggle internal receivers -->
+  <receiver android:name="com.ibrahim.privatednstoggle.WidgetToggleReceiver" android:exported="false"/>
+  <receiver android:name="com.ibrahim.privatednstoggle.LatencyRefreshReceiver" android:exported="false"/>
+  <receiver android:name="com.ibrahim.privatednstoggle.PackageReplacedReceiver" android:exported="false">
+   <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
+  </receiver>
+
+  <!-- Single unified APK update FileProvider -->
+  <provider
+      android:name=".UpdateFileProvider"
+      android:authorities="com.ibrahim.telenorquizauto.fileprovider"
+      android:exported="false"
+      android:grantUriPermissions="true">
+   <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"/>
+  </provider>
+ </application>
+</manifest>

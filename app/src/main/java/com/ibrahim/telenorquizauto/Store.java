@@ -3,7 +3,12 @@ import android.content.*;import android.os.*;import org.json.*;import java.text.
 final class Store{
  static SharedPreferences p(Context c){return c.getSharedPreferences("tqa",0);}
  // v2.1 is Accessibility-only: drop any old mode choice on first run.
- static void migrate(Context c){if(p(c).contains("mode"))p(c).edit().remove("mode").commit();}
+ static void migrate(Context c){if(p(c).contains("mode"))p(c).edit().remove("mode").commit();cleanLegacyV218DnsPrefs(c);}
+ // v2.19: remove orphaned v2.18 simplified DNS keys from "tqa" prefs only.
+ static void cleanLegacyV218DnsPrefs(Context c){
+  SharedPreferences sp=p(c);
+  if(sp.contains("dns_profile_idx")||sp.contains("dns_pending_on")||sp.contains("dns_pending_host")||sp.contains("dns_pending_at")){
+   sp.edit().remove("dns_profile_idx").remove("dns_pending_on").remove("dns_pending_host").remove("dns_pending_at").commit();}}
  static String today(){SimpleDateFormat f=new SimpleDateFormat("yyyy-MM-dd",Locale.US);f.setTimeZone(TimeZone.getTimeZone("Asia/Karachi"));return f.format(new Date());}
  // Fixes M35: log timestamps in Asia/Karachi with date (was device tz, time only).
  static synchronized void log(Context c,String s){String old=p(c).getString("log","");SimpleDateFormat f=new SimpleDateFormat("yyyy-MM-dd HH:mm:ss",Locale.US);f.setTimeZone(TimeZone.getTimeZone("Asia/Karachi"));String t=f.format(new Date());String v=t+" "+s+"\n"+old;String[] ls=v.split("\n");if(ls.length>100)v=String.join("\n",java.util.Arrays.copyOf(ls,100));p(c).edit().putString("log",v.substring(0,Math.min(12000,v.length()))).apply();}

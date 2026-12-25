@@ -47,6 +47,10 @@ public class MainActivity extends Activity{
   if(i!=null&&i.getBooleanExtra("setup",false)&&!A11yCheck.reallyOn(this)){
    toast("Turn ON Accessibility first — see setup above.");
   }
+  if(i!=null&&i.getBooleanExtra("extra_check_update",false)){
+   i.removeExtra("extra_check_update");
+   checkUpdate();
+  }
  }
  protected void onResume(){super.onResume();destroyed=false;lastUiState="";refresh();loadAnswersInfo();autoCheckUpdate();poll.removeCallbacks(tick);poll.postDelayed(tick,1000);}
  protected void onPause(){
@@ -108,13 +112,20 @@ public class MainActivity extends Activity{
   // Title + icon-only theme button (vector sun/moon, no text).
   LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
   LinearLayout titles=new LinearLayout(this);titles.setOrientation(LinearLayout.VERTICAL);
-  titles.addView(tv("Auto MBs Collect",27,text,true));
-  titles.addView(tv("Daily free MBs, one tap.",14,mut,false));
+  titles.addView(tv("MBs + DNS Collect",25,text,true));
+  titles.addView(tv("Daily free MBs & Private DNS",13,mut,false));
   top.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
-  Button dnsTopBtn=btn("DNS Mode",card,text);dnsTopBtn.setTextSize(12);
+  boolean dnsOn=false;
+  try{dnsOn=com.ibrahim.privatednstoggle.DnsController.readState(this).isOn();}catch(Exception ignored){}
+  Button dnsTopBtn=btn((dnsOn?"● ":"○ ")+"Private DNS",card,dnsOn?0xFF1F8A80:text);
+  dnsTopBtn.setTextSize(12);
   dnsTopBtn.setMinHeight(dp(44));dnsTopBtn.setMinimumHeight(dp(44));
   dnsTopBtn.setPadding(dp(12),dp(6),dp(12),dp(6));
-  dnsTopBtn.setOnClickListener(v->startActivity(new Intent(this,DnsActivity.class)));
+  dnsTopBtn.setOnClickListener(v->{
+   Intent di=new Intent(this,com.ibrahim.privatednstoggle.MainActivity.class);
+   di.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+   startActivity(di);
+  });
   LinearLayout.LayoutParams dnsLp=new LinearLayout.LayoutParams(-2,dp(48));dnsLp.rightMargin=dp(8);
   top.addView(dnsTopBtn,dnsLp);
   ImageButton theme=new ImageButton(this);
@@ -122,7 +133,13 @@ public class MainActivity extends Activity{
   theme.setContentDescription(dark?"Switch to light theme":"Switch to dark theme");
   theme.setBackground(bg(card,16));theme.setPadding(dp(12),dp(12),dp(12),dp(12));
   pressEffect(theme);
-  theme.setOnClickListener(v->{dark=!dark;Store.p(this).edit().putBoolean("dark",dark).apply();build();});
+  theme.setOnClickListener(v->{
+   dark=!dark;
+   Store.p(this).edit().putBoolean("dark",dark).apply();
+   try{com.ibrahim.privatednstoggle.Prefs.setLightTheme(this,!dark);
+    com.ibrahim.privatednstoggle.DnsWidget.updateAll(this);}catch(Exception ignored){}
+   build();
+  });
   top.addView(theme,new LinearLayout.LayoutParams(dp(48),dp(48)));
   root.addView(top);
   // Update banner: auto-check on open, preserved across theme switches.
@@ -207,7 +224,7 @@ public class MainActivity extends Activity{
   Button upd=btn("Check for update",dark?0xFF22304D:0xFFF1E8D2,text);
   moreBody.addView(upd,lp(-1,-2,14));
   upd.setOnClickListener(v->checkUpdate());
-  moreBody.addView(tv("Widget: long-press home screen → Widgets → Telenor Quiz Auto.",
+  moreBody.addView(tv("Widget: long-press home screen → Widgets → MBs + DNS Collect.",
    13,mut,false),lp(-1,-2,14));
   moreCard.addView(moreBody);
   moreHead.setOnClickListener(v->{

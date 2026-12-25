@@ -5,5 +5,5 @@
  android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows"
  android:canRetrieveWindowContent="true" android:canPerformGestures="true"
  android:canRequestFilterKeyEvents="false"
- android:packageNames="com.telenor.pakistan.mytelenor,com.zong.customercare,com.android.settings,com.samsung.android.settings,com.miui.settings,com.xiaomi.settings,com.coloros.settings,com.coloros.wirelesssettings,com.oplus.settings,com.oplus.wirelesssettings,com.heytap.settings,com.oppo.settings,com.realme.settings,com.oneplus.settings,com.vivo.settings,com.bbk.settings,com.iqoo.settings,com.huawei.settings,com.hihonor.settings,com.motorola.settings,com.transsion.settings,com.infinix.settings,com.tecno.settings,com.itel.settings,com.google.android.settings,com.android.settings.intelligence,com.samsung.android.settings.intelligence,com.miui.settings.intelligence,com.oplus.settings.intelligence,com.transsion.settings.intelligence"
+ android:packageNames="com.telenor.pakistan.mytelenor,com.zong.customercare"
  android:description="@string/accessibility_desc"/>

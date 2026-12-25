@@ -3,7 +3,7 @@ import java.util.*;
 public class QuizLogicTest{static int n=0;static void t(boolean b,String s){n++;if(!b)throw new AssertionError(s);}
 public static void main(String[]a){
  // version single source
- t(Config.VERSION_CODE==24,"versionCode 24");t("2.18".equals(Config.VERSION_NAME),"versionName 2.18");t(Config.UPDATE_API_URL.contains("api.github.com"),"update api url");t(Config.UPDATE_URL.endsWith("/main/version.json"),"update raw url");
+ t(Config.VERSION_CODE==25,"versionCode 25");t("2.19".equals(Config.VERSION_NAME),"versionName 2.19");t(Config.UPDATE_API_URL.contains("api.github.com"),"update api url");t(Config.UPDATE_URL.endsWith("/main/version.json"),"update raw url");
  t(QuizLogic.updateAvailable(15,14),"update newer");t(!QuizLogic.updateAvailable(15,15),"update same no");t(!QuizLogic.updateAvailable(14,15),"update older no");
  t(Config.MAX_ANSWERS==10,"max 10 answers");
  t(QuizLogic.validAnswerCount(10),"10 ok");t(QuizLogic.validAnswerCount(5),"5 ok");
@@ -278,8 +278,8 @@ public static void main(String[]a){
  t("What is the national fruit of Pakistan?".equals(QuizLogic.extractQuestionCandidate(Arrays.asList("Play & Win","Guitar","What is the national fruit of Pakistan?","Next"))),"shorter question extracted");
 
  // v2.14 regression tests
- t(Config.VERSION_CODE==24,"v2.18 code 24");
- t("2.18".equals(Config.VERSION_NAME),"v2.18 name");
+ t(Config.VERSION_CODE==25,"v2.19 code 25");
+ t("2.19".equals(Config.VERSION_NAME),"v2.19 name");
  t(!QuizLogic.isFreeMbsProof("Free MBs Tap Below to Claim! Reward credited"),"claimable banner blocks false proof");
  t(!QuizLogic.isFreeMbsDone("Free MBs next reward tomorrow"),"bare next reward not proof");
  t(QuizLogic.isFreeMbsDone("Next reward in 12:34:56"),"next reward with timer is proof");
@@ -328,24 +328,4 @@ public static void main(String[]a){
  t(ZongLogic.isDismissLabel("Not now")&&ZongLogic.isDismissLabel("Skip")&&!ZongLogic.isDismissLabel("Pay Now"),"zong dismiss safe only");
  t(ZongLogic.isAdOrPopup("Special offer Not now"),"zong popup detected");
  t(ZongLogic.isDailyRewards("Shuffle Tap on Bubble Free Mode"),"zong generic daily rewards");
- // v2.18 Private DNS merge tests
- t(DnsProfiles.count()==5,"dns 5 profiles");
- t("dns.adguard-dns.com".equals(DnsProfiles.host(0)),"dns profile 0 adguard");
- t("family.adguard-dns.com".equals(DnsProfiles.host(1)),"dns profile 1 family");
- t("one.one.one.one".equals(DnsProfiles.host(2)),"dns profile 2 cloudflare");
- t("p2.freedns.controld.com".equals(DnsProfiles.host(3)),"dns profile 3 controld");
- t("dns.quad9.net".equals(DnsProfiles.host(4)),"dns profile 4 quad9");
- t(DnsProfiles.isValidHostname("dns.adguard-dns.com"),"dns valid host");
- t(!DnsProfiles.isValidHostname("https://dns.adguard-dns.com"),"dns scheme rejected");
- t(!DnsProfiles.isValidHostname("1.1.1.1"),"dns IP rejected");
- t(new DnsState("hostname","dns.adguard-dns.com").isOn(),"dns hostname is ON");
- t(!new DnsState("opportunistic","").isOn(),"dns automatic is NOT ON");
- t(new DnsState("off","").isOff(),"dns off is OFF");
- t(!new DnsState("opportunistic","").matchesTarget(DnsState.Target.ON,"dns.adguard-dns.com"),"dns ON never matches automatic");
- t(DirectSwitch.execute(new DirectSwitch.Backend(){
-  String m="off",h="";
-  public boolean permissionGranted(){return true;}
-  public boolean write(String k,String v){if(DnsState.KEY_MODE.equals(k))m=v;else h=v;return true;}
-  public DnsState read(){return new DnsState(m,h);}
- },DnsState.Target.ON,"dns.adguard-dns.com")==DirectSwitch.Result.SUCCESS,"dns direct ON verified");
  System.out.println("Tests passed: "+n);}}

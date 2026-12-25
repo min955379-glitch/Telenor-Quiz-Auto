@@ -1,3 +1,13 @@
+## v2.19 (versionCode 25) — MBs + DNS Collect
+- Removed the broken v2.18 simplified DNS implementation completely (7 Java classes, 4 XML resources, AccessibilitySettings hook, orphaned `tqa` prefs keys).
+- Embedded the complete **Private DNS Toggle v6.1.1** app directly inside `com.ibrahim.privatednstoggle` (36 core Java classes, bundled `phone_settings_map.json` OEM map, Urdu localization, dark/light themes, DoT latency probe, switch history, debug log, both `DnsWidget` and `SmallDnsWidget`).
+- Renamed combined app to **MBs + DNS Collect** with one launcher icon and symmetric header switcher (`Private DNS` ↔ `← MBs`).
+- Separated Accessibility into two isolated services: `QuizAccessibilityService` (My Telenor & MyZong only) and `DnsAccessibilityService` (Settings only).
+- Fixed `DnsController.isAccessibilityOn` to match the exact `DnsAccessibilityService` component name (preventing false positives from `QuizAccessibilityService`).
+- Excluded standalone `PrivateDNSToggle` updater classes; routed DNS Settings "Check for updates" to the single unified updater over `com.ibrahim.telenorquizauto`.
+- Added `-A app/src/main/assets` to `build-manual.sh` and synced `app/build.gradle` to `versionCode 25` / `versionName '2.19'`.
+- `answers.json` unchanged. `version.json` held until signed APK release.
+
 ## 2.13 (versionCode 19)
 - Update signature-check fix: some phones returned no signing info for the downloaded APK, so genuine updates were refused as "signature mismatch". Checker now tries contents signers, signing history and legacy signatures against the same pinned cert. Same package/key; install over old version, no uninstall.
 

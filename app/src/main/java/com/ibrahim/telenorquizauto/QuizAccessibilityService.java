@@ -12,7 +12,6 @@ public class QuizAccessibilityService extends AccessibilityService{
  // onAccessibilityEvent + handler loop can interleave).
  private boolean inProcess=false;
  private final ZongHandler zongHandler=new ZongHandler();
- private final DnsHandler dnsHandler=new DnsHandler();
  synchronized boolean beginZongClaim(){
   Store.migrate(this);
   if(claimStarting||Store.running(this))return false;
@@ -134,15 +133,6 @@ public class QuizAccessibilityService extends AccessibilityService{
   if(Store.active(this))Store.setFailure(this,"Accessibility turned OFF.");
   Store.updateWidget(this);super.onDestroy();}
  public void onAccessibilityEvent(AccessibilityEvent e){
-  if(DnsEngine.hasPending(this)){
-   AccessibilityNodeInfo dr=getRootInActiveWindow();
-   if(dr!=null){try{String dp=dr.getPackageName()==null?"":dr.getPackageName().toString();
-    if(DnsHandler.isSettingsPackage(dp)){List<AccessibilityNodeInfo> ow=new ArrayList<>(),ns=new ArrayList<>();
-     collect(dr,ns,ow);StringBuilder sb=new StringBuilder();
-     for(AccessibilityNodeInfo n:ns){String t=text(n);if(!t.isEmpty())sb.append(t).append(" | ");}
-     dnsHandler.process(this,dr,ns,sb.toString(),System.currentTimeMillis());
-     for(AccessibilityNodeInfo n:ow){try{n.recycle();}catch(Exception ignored){}}return;}}finally{try{dr.recycle();}catch(Exception ignored){}}}
-  }
   if(!Store.active(this))return;
   startLoop();
   long now=System.currentTimeMillis();

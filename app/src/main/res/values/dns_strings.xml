@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_app_name">Private DNS Toggle</string>
+    <string name="widget_status_off">DNS OFF</string>
+    <string name="widget_label">Private DNS</string>
+    <string name="dns_widget_desc">Turn Private DNS on or off from your home screen.</string>
+    <string name="dns_accessibility_desc">Used only inside the Android Settings app to open Private DNS, choose Off, Automatic, or your DNS provider hostname, and tap Save. It reads no other apps and sends no data anywhere.</string>
+
+    <string name="status_on">ON — %1$s</string>
+    <string name="status_off">OFF (unencrypted DNS)</string>
+    <string name="status_automatic">Automatic (opportunistic)</string>
+    <string name="status_unknown">Unknown (%1$s)</string>
+    <string name="status_unsupported">Needs Android 9 or newer</string>
+
+    <string name="btn_turn_on">Turn ON</string>
+    <string name="btn_turn_off">Turn OFF</string>
+    <string name="turn_on">Turn ON</string>
+    <string name="turn_off">Turn OFF</string>
+    <string name="on_short">ON</string>
+    <string name="off_short">OFF</string>
+    <string name="btn_automatic">Automatic</string>
+    <string name="btn_test_dns">Test my DNS</string>
+    <string name="btn_open_dns_settings">Open Settings</string>
+    <string name="btn_copy_host">Copy hostname</string>
+    <string name="btn_theme_to_light">Light</string>
+    <string name="btn_theme_to_dark">Dark</string>
+
+    <string name="section_layer">Switching method</string>
+    <string-array name="layer_mode_names">
+        <item>Direct mode</item>
+        <item>Accessibility mode</item>
+    </string-array>
+
+    <string name="section_dns">DNS provider</string>
+    <string name="custom_dns_name">Custom DNS (NextDNS / private)</string>
+    <string name="custom_dns_hint_empty">Tap to enter a hostname like abc123.dns.nextdns.io</string>
+    <string name="custom_dns_title">Custom DNS hostname</string>
+    <string name="custom_dns_body">Enter a DNS-over-TLS hostname (no https://, no port, no IP address).\nExample for NextDNS: abc123.dns.nextdns.io</string>
+    <string name="custom_dns_placeholder">abc123.dns.nextdns.io</string>
+    <string name="custom_dns_saved">Custom DNS saved: %1$s</string>
+    <string name="custom_dns_err_empty">Please type a hostname first.</string>
+    <string name="custom_dns_err_scheme">Remove http://, https://, or tls://. Type only the hostname.</string>
+    <string name="custom_dns_err_port">Remove the port, slash, or query. Type only the hostname.</string>
+    <string name="custom_dns_err_spaces">Spaces are not allowed in a hostname.</string>
+    <string name="custom_dns_err_ip">IP addresses like 1.1.1.1 do not work in Android Private DNS. Use a hostname like one.one.one.one.</string>
+    <string name="custom_dns_err_invalid">That does not look like a valid hostname (example: dns.adguard-dns.com).</string>
+
+    <string name="other_dns_provider">Other provider</string>
+
+    <string-array name="profile_names">
+        <item>Ad Blocking</item>
+        <item>Family / Adult Blocking</item>
+        <item>Fast Web Loading</item>
+        <item>All Tracking Blocking</item>
+        <item>Security / Malware Blocking</item>
+    </string-array>
+
+    <string name="banner_updated">Updated to v%1$s. All settings were kept.</string>
+    <string name="warn_android_old">Your phone runs Android 8 or older. Android added Private DNS in Android 9, so this app cannot switch it here.</string>
+    <string name="warn_admin_locked">Private DNS is locked by a work profile, company IT policy, or parental controls on this phone.</string>
+    <string name="warn_vpn_active">A VPN is active right now. Most VPNs override Private DNS while connected.</string>
+    <string name="vpn_warning_short">VPN is active — it may override Private DNS.</string>
+
+    <string name="section_phone">Your phone</string>
+    <string name="phone_path_label">Menu path: %1$s</string>
+    <string name="phone_adb_label">Setup tip: %1$s</string>
+    <string name="btn_battery_guide">Keep alive (battery tip)</string>
+    <string name="battery_guide_title">Keep app working reliably</string>
+    <string name="btn_open_battery_settings">Open battery settings</string>
+
+    <string name="section_setup">One-tap setup (3 layers)</string>
+    <string name="layer_direct_on">Layer 1 — Direct mode: ON (instant, best)</string>
+    <string name="layer_direct_off">Layer 1 — Direct mode: OFF (needs one-time setup)</string>
+    <string name="btn_setup_wizard">Open setup wizard</string>
+    <string name="layer_acc_running">Layer 2 — Accessibility: RUNNING</string>
+    <string name="layer_acc_on_not_running">Layer 2 — Accessibility: ON in Settings, not running (restart it)</string>
+    <string name="layer_acc_off">Layer 2 — Accessibility: OFF (optional backup)</string>
+    <string name="btn_enable_accessibility">Open Accessibility settings</string>
+    <string name="btn_reset_stuck">Cancel stuck toggle</string>
+    <string name="layer_manual_note">Layer 3 — Guided manual mode always works with zero permissions. Hostname is copied automatically.</string>
+
+    <string name="wizard_title">Setup wizard (Direct mode)</string>
+    <string name="wizard_intro">Direct mode lets you switch Private DNS in 1 tap on any Android 9+ phone with no Accessibility needed. Pick how to run the one-time command:</string>
+    <string name="wizard_btn_pc">With a PC (USB cable)</string>
+    <string name="wizard_btn_nopc">No PC (Shizuku / LADB)</string>
+    <string name="wizard_btn_xiaomi">Xiaomi / Oppo notes</string>
+    <string name="wizard_pc_title">Setup with a PC (ADB)</string>
+    <string name="wizard_pc_body">1. On phone: Settings → About phone → tap Build number 7 times.\n2. Open Settings → Developer options → turn ON USB debugging.\n3. On PC, download Platform-Tools:\nhttps://developer.android.com/tools/releases/platform-tools\n4. Connect phone by USB, unlock screen, tap Allow on the phone popup.\n5. Open a terminal in the platform-tools folder and run:\n\n%1$s\n\n6. Return to this app and check Direct mode status. You can turn USB debugging OFF afterwards.</string>
+    <string name="wizard_nopc_title">Setup without a PC (Wi-Fi)</string>
+    <string name="wizard_nopc_body">1. Install Shizuku from GitHub Releases:\nhttps://github.com/RikkaApps/Shizuku/releases\n(or LADB from Play Store).\n2. Connect to Wi-Fi.\n3. Settings → Developer options → turn ON Wireless debugging.\n4. Open Shizuku → Pairing → enter the 6-digit pairing code shown in Developer options.\n5. Start Shizuku, then run this command in a Shizuku terminal (like Termux/aShell) or LADB:\n\n%1$s\n\n6. Come back here and check Direct mode status.</string>
+    <string name="wizard_oem_title">Xiaomi, Oppo, realme &amp; OnePlus tips</string>
+    <string name="wizard_oem_body">Xiaomi / Redmi / POCO (MIUI / HyperOS):\n• In Developer options, also turn ON \"USB debugging (Security settings)\" (requires SIM + Mi account).\n\nOppo / realme / OnePlus (ColorOS / OxygenOS):\n• If permission grant fails, turn ON \"Disable permission monitoring\" in Developer options.\n\nAndroid 13–16 sideload note:\n• If Accessibility is greyed out (\"Restricted setting\"), open App Info → tap ⋮ (top right) → Allow restricted settings.\n\nYour phone tip:\n• %1$s</string>
+    <string name="btn_copy_command">Copy command</string>
+    <string name="btn_open_dev_settings">Open Developer options</string>
+    <string name="btn_open_app_info">Open App Info</string>
+    <string name="command_copied">Command copied to clipboard.</string>
+    <string name="host_copied">Hostname copied: %1$s</string>
+
+    <string name="already_on">Already ON — %1$s</string>
+    <string name="already_off">Already OFF</string>
+    <string name="already_auto">Already set to Automatic</string>
+    <string name="done_on">Private DNS ON — %1$s</string>
+    <string name="done_off">Private DNS OFF</string>
+    <string name="done_auto">Private DNS set to Automatic</string>
+    <string name="turning_on">Opening Settings to turn Private DNS ON…</string>
+    <string name="turning_off">Opening Settings to turn Private DNS OFF…</string>
+    <string name="turning_auto">Opening Settings to set Automatic…</string>
+    <string name="busy_retry">Another toggle is running. Tap Cancel stuck toggle if it stopped.</string>
+    <string name="stuck_cleared">Cleared pending toggle.</string>
+    <string name="accessibility_mode_off">Accessibility mode is off. Enable it in Accessibility settings or finish manually.</string>
+    <string name="accessibility_not_running">Accessibility is ON in Settings, but Android paused the service. Turn it OFF and ON again.</string>
+    <string name="error_android_too_old">Private DNS needs Android 9 or newer.</string>
+    <string name="error_admin_locked">Private DNS is locked by an admin or parental control.</string>
+    <string name="error_invalid_host">Selected DNS hostname is invalid.</string>
+
+    <string name="manual_title">Finish in Settings (Manual mode)</string>
+    <string name="manual_steps_brand_on">Hostname copied to clipboard.\n\nPath on your phone:\n%1$s\n\n1. Tap Private DNS.\n2. Choose \"Private DNS provider hostname\" (or \"Designated / Specified Private DNS\").\n3. Paste the copied hostname and tap Save.</string>
+    <string name="manual_steps_brand_auto">Path on your phone:\n%1$s\n\n1. Tap Private DNS.\n2. Choose \"Automatic\".\n3. Tap Save.</string>
+    <string name="manual_steps_brand_off">Path on your phone:\n%1$s\n\n1. Tap Private DNS.\n2. Choose \"Off\".\n3. Tap Save.</string>
+    <string name="manual_open_settings">Open Settings</string>
+    <string name="fallback_opening">Opening Settings…</string>
+
+    <string name="auto_timeout">Timed out in Settings — finish manually.</string>
+    <string name="auto_could_not_find">Could not find Private DNS row automatically.</string>
+    <string name="auto_could_not_select">Could not select the DNS option automatically.</string>
+    <string name="auto_could_not_type">Could not type the hostname safely.</string>
+    <string name="auto_could_not_save">Could not find the Save button.</string>
+
+    <string name="test_running">Testing DNS connection…</string>
+    <string name="test_title">DNS test result</string>
+    <string name="test_body">Internet connected: %1$s\nPrivate DNS active: %2$s\nActive provider: %3$s\nDomain lookup (example.com): %4$s (%5$d ms)\nPort 853 reachable for %6$s: %7$s\nVPN active: %8$s</string>
+    <string name="test_yes">Yes</string>
+    <string name="test_no">No</string>
+    <string name="test_none">None</string>
+    <string name="test_open_provider_page">Open provider check page</string>
+
+    <string name="section_more">Setup &amp; updates</string>
+    <string name="btn_setup_guide">Setup guide</string>
+    <string name="btn_more_tools">More tools</string>
+    <string name="btn_check_updates">Check for updates</string>
+    <string name="btn_copy_debug">Copy debug report</string>
+    <string name="btn_privacy">Privacy</string>
+    <string name="debug_copied">Debug report copied. Nothing was uploaded.</string>
+    <string name="privacy_title">Privacy promise</string>
+    <string name="privacy_body">• No ads, no analytics, no tracking, no accounts.\n• Debug logs stay on your phone until you tap Copy debug report.\n• Accessibility reads only the Android Settings app when you start a toggle.\n• DNS latency checks contact the selected provider and query a random example.com subdomain. Update checks contact GitHub; automatic update checks may run in the background.</string>
+    <string name="footer_version">Version %1$s · Source on GitHub (HTTPS only)</string>
+
+    <string name="update_checking">Checking GitHub Releases for updates…</string>
+    <string name="update_auto_toggle">Auto-update in background</string>
+    <string name="update_auto_desc">Checks every 12 hours and on launch, verifies SHA-256 and signing key, and installs automatically (Android may still ask for 1 tap on first install or strict phones).</string>
+    <string name="update_auto_enabled_toast">Auto-update turned ON.</string>
+    <string name="update_auto_disabled_toast">Auto-update turned OFF.</string>
+    <string name="update_auto_downloading">New version v%1$s found — downloading automatically…</string>
+    <string name="update_auto_ready_tap">Update v%1$s is verified and ready to install.</string>
+    <string name="update_busy">An update check or download is already running.</string>
+    <string name="update_up_to_date">You already have the latest version.</string>
+    <string name="update_check_failed">Could not check for updates. Check your internet and try again.</string>
+    <string name="update_bad_manifest">Update info file is incomplete or invalid.</string>
+    <string name="update_title">Update available</string>
+    <string name="update_message">Version %1$s is ready.\n\nWhat changed:\n%2$s</string>
+    <string name="update_default_notes">Bug fixes and improvements.</string>
+    <string name="update_now">Update now</string>
+    <string name="update_later">Later</string>
+    <string name="update_open_page">Open Releases</string>
+    <string name="update_downloading_title">Downloading update…</string>
+    <string name="update_downloading_pct">Downloading… %1$d%%</string>
+    <string name="update_downloading_kb">Downloaded %1$d KB…</string>
+    <string name="update_cancelled">Update cancelled.</string>
+    <string name="update_download_failed">Download failed. Check your internet and try again.</string>
+    <string name="update_bad_hash">Safety check failed (SHA-256 mismatch). File was deleted.</string>
+    <string name="update_no_space">Not enough free storage space to download the update.</string>
+    <string name="update_allow_install">Turn ON \"Allow from this source\", then come back here to finish installing.</string>
+    <string name="update_installing">Starting installer for v%1$s…</string>
+    <string name="update_install_failed">Install could not finish (%1$s).</string>
+    <string name="update_cert_mismatch">Signing key does not match the installed app. Uninstall the old version once, then install the new APK.</string>
+    <string name="update_cert_mismatch_title">One-time reinstall needed</string>
+    <string name="update_cert_mismatch_body">v%1$s is signed with a new release key (older v5.5 builds used a temporary debug key). For your security, Android requires uninstalling the old app once, then installing the new APK from GitHub Releases. Future updates will install smoothly in place.</string>
+
+    <string name="ok">OK</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="settings_title">Settings</string>
+    <string name="dns_list_description">Choose a provider; it is applied when you tap ON. Filtering is not guaranteed.</string>
+    <string name="refresh_latency">Refresh</string>
+    <string name="latency_pending">Measuring…</string>
+    <string name="latency_no_reply">No result</string>
+    <string name="latency_ms">%1$d ms</string>
+    <string name="widget_small_label">Private DNS compact</string>
+    <string name="widget_small_desc">One button to turn Private DNS on or off.</string>
+    <string name="widget_small_on">DNS ON</string>
+    <string name="widget_small_auto">DNS Automatic</string>
+    <string name="widget_small_unknown">DNS unknown</string>
+    <string name="test_pass">PASS</string>
+    <string name="test_fail">FAIL — see details below</string>
+    <string name="test_details">Details</string>
+    <string name="nav_home">Home</string>
+    <string name="overview">Overview</string>
+    <string name="overview_desc">Your connection at a glance</string>
+    <string name="status_label_on">DNS ON</string>
+    <string name="status_label_off">DNS OFF</string>
+    <string name="status_label_auto">DNS Automatic</string>
+    <string name="open_android_dns">Open Android DNS settings</string>
+    <string name="method_status_title">Switching Method Status</string>
+    <string name="method_direct">Direct mode</string>
+    <string name="method_accessibility">Accessibility mode</string>
+    <string name="method_selected">Selected</string>
+    <string name="method_ready">Ready</string>
+    <string name="method_setup_needed">Setup needed</string>
+    <string name="method_acc_off">Off</string>
+    <string name="method_acc_disconnected">On but not connected</string>
+    <string name="method_acc_connected">On and working</string>
+    <string name="method_last_not_tested">Last switch: Not tested</string>
+    <string name="method_last_result">Last switch: %1$s · %2$s</string>
+    <string name="method_success">Success</string>
+    <string name="method_failed">Failed</string>
+    <string name="direct_setup_title">Direct setup guide</string>
+    <string name="direct_setup_subtitle">Grant permission once to enable Direct mode.</string>
+    <string name="direct_setup_missing">Direct setup needed</string>
+    <string name="direct_setup_granted">Direct permission granted</string>
+    <string name="direct_setup_computer">With a computer</string>
+    <string name="direct_setup_termux">Termux · wireless debugging</string>
+    <string name="direct_setup_legacy">Shizuku / LADB and phone-specific tips</string>
+    <string name="direct_setup_computer_steps">1. Enable Developer options and USB debugging on your phone.\n2. Install Android Platform Tools on your computer.\n3. Connect the unlocked phone by USB and allow debugging.\n4. Run the command below on your computer.\n5. Return here to check the permission.</string>
+    <string name="direct_setup_termux_steps">Android 11 or newer is required for wireless debugging.\n\n1. Install Termux from a trusted source, then run: pkg install android-tools\n2. Connect to Wi-Fi. Open Developer options and turn on Wireless debugging.\n3. Open Pair device with pairing code. In Termux run adb pair followed by the shown IP address and pairing port; enter the pairing code. Split screen can keep both visible.\n4. Run adb connect followed by the IP address and connection port on the Wireless debugging screen. This is usually a different port from pairing.\n5. Run the permission command below, then return to the app.</string>
+    <string name="direct_setup_copy">Copy permission command</string>
+    <string name="direct_setup_open_dev">Open Developer options</string>
+    <string name="direct_setup_hint">The command uses the package name of this installed app.</string>
+    <string name="direct_error_permission">Direct switch failed: permission is missing. Open the Direct setup guide.</string>
+    <string name="direct_error_security">Direct switch denied by Android. Check the Direct permission and device policy.</string>
+    <string name="direct_error_read">Direct switch could not be verified. Check Android DNS settings and try again.</string>
+    <string name="direct_error_mismatch">Direct switch did not match the requested setting. Check device policy and try again.</string>
+    <string name="direct_error_write">Direct switch failed. Check Direct permission and device policy, then try again.</string>
+    <string name="method_failure_reason">Reason: %1$s</string>
+    <string name="method_setup_open">Open Accessibility Settings</string>
+    <string name="settings_tools">Tools &amp; updates</string>
+    <string name="settings_setup_entry">Direct setup guide</string>
+    <string name="mode_status_desc">Permission and service connection are checked when you return.</string>
+    <string name="refresh_latency_desc">Refresh DNS response time</string>
+</resources>
