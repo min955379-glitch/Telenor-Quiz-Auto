@@ -1,3 +1,6 @@
+## 2.17 (2026-12-25)
+- Renamed Auto MBs Collect. Added Zong Claim Free Zong MBs + separate widget. Telenor untouched.
+
 ## 2.13 (versionCode 19)
 - Update signature-check fix: some phones returned no signing info for the downloaded APK, so genuine updates were refused as "signature mismatch". Checker now tries contents signers, signing history and legacy signatures against the same pinned cert. Same package/key; install over old version, no uninstall.
 

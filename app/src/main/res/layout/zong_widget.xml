@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:layout_width="match_parent" android:layout_height="match_parent"
+ android:orientation="vertical" android:gravity="center_vertical"
+ android:paddingLeft="12dp" android:paddingRight="12dp"
+ android:paddingTop="8dp" android:paddingBottom="8dp"
+ android:background="@drawable/widget_bg">
+ <TextView android:id="@+id/zong_widget_title"
+  android:layout_width="match_parent" android:layout_height="wrap_content"
+  android:text="Zong Free MBs" android:textColor="#F7F2E7"
+  android:textSize="13sp" android:textStyle="bold" android:maxLines="1"
+  android:includeFontPadding="false" android:ellipsize="end"/>
+ <Button android:id="@+id/zong_widget_btn"
+  android:layout_width="match_parent" android:layout_height="0dp"
+  android:layout_weight="1" android:layout_marginTop="6dp"
+  android:minHeight="36dp" android:minWidth="0dp"
+  android:paddingLeft="8dp" android:paddingRight="8dp"
+  android:paddingTop="0dp" android:paddingBottom="0dp"
+  android:includeFontPadding="false" android:gravity="center"
+  android:maxLines="1" android:ellipsize="end"
+  android:contentDescription="Claim Free Zong MBs"
+  android:text="Claim Free Zong MBs" android:textSize="13sp"
+  android:textStyle="bold" android:textAllCaps="false"
+  android:textColor="#FFFFFF" android:background="@drawable/widget_btn_zong"/>
+</LinearLayout>

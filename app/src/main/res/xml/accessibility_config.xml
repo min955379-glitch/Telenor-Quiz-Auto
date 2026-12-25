@@ -5,5 +5,5 @@
  android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows"
  android:canRetrieveWindowContent="true" android:canPerformGestures="true"
  android:canRequestFilterKeyEvents="false"
- android:packageNames="com.telenor.pakistan.mytelenor"
+ android:packageNames="com.telenor.pakistan.mytelenor,com.zong.customercare"
  android:description="@string/accessibility_desc"/>

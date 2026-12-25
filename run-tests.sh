@@ -17,5 +17,6 @@ TESTS="$(find app/src/test/java -name '*.java')"
 javac -encoding UTF-8 -d build-test \
   app/src/main/java/com/ibrahim/telenorquizauto/Config.java \
   app/src/main/java/com/ibrahim/telenorquizauto/QuizLogic.java \
+  app/src/main/java/com/ibrahim/telenorquizauto/ZongLogic.java \
   $TESTS
 java -cp build-test com.ibrahim.telenorquizauto.QuizLogicTest

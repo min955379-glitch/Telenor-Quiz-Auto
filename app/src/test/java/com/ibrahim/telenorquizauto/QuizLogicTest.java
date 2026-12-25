@@ -3,7 +3,7 @@ import java.util.*;
 public class QuizLogicTest{static int n=0;static void t(boolean b,String s){n++;if(!b)throw new AssertionError(s);}
 public static void main(String[]a){
  // version single source
- t(Config.VERSION_CODE==22,"versionCode 22");t("2.16".equals(Config.VERSION_NAME),"versionName 2.16");t(Config.UPDATE_API_URL.contains("api.github.com"),"update api url");t(Config.UPDATE_URL.endsWith("/main/version.json"),"update raw url");
+ t(Config.VERSION_CODE==23,"versionCode 23");t("2.17".equals(Config.VERSION_NAME),"versionName 2.17");t(Config.UPDATE_API_URL.contains("api.github.com"),"update api url");t(Config.UPDATE_URL.endsWith("/main/version.json"),"update raw url");
  t(QuizLogic.updateAvailable(15,14),"update newer");t(!QuizLogic.updateAvailable(15,15),"update same no");t(!QuizLogic.updateAvailable(14,15),"update older no");
  t(Config.MAX_ANSWERS==10,"max 10 answers");
  t(QuizLogic.validAnswerCount(10),"10 ok");t(QuizLogic.validAnswerCount(5),"5 ok");
@@ -278,8 +278,8 @@ public static void main(String[]a){
  t("What is the national fruit of Pakistan?".equals(QuizLogic.extractQuestionCandidate(Arrays.asList("Play & Win","Guitar","What is the national fruit of Pakistan?","Next"))),"shorter question extracted");
 
  // v2.14 regression tests
- t(Config.VERSION_CODE==22,"v2.16 code 22");
- t("2.16".equals(Config.VERSION_NAME),"v2.16 name");
+ t(Config.VERSION_CODE==23,"v2.17 code 23");
+ t("2.17".equals(Config.VERSION_NAME),"v2.17 name");
  t(!QuizLogic.isFreeMbsProof("Free MBs Tap Below to Claim! Reward credited"),"claimable banner blocks false proof");
  t(!QuizLogic.isFreeMbsDone("Free MBs next reward tomorrow"),"bare next reward not proof");
  t(QuizLogic.isFreeMbsDone("Next reward in 12:34:56"),"next reward with timer is proof");
@@ -297,4 +297,28 @@ public static void main(String[]a){
  t(QuizLogic.todayFreeDay(Arrays.asList("DAY 1","25 MBs","DAY 2","50 MBs"))==1,"dynamic day 1 (25 MBs)");
  t(QuizLogic.todayFreeDay(Arrays.asList("DAY 1","25 MBs | Availed","DAY 2","50 MBs | Availed","DAY 3","80 MBs"))==3,"dynamic day 3 (80 MBs)");
  t(QuizLogic.todayFreeDay(Arrays.asList("DAY 1","25 MBs | Availed","DAY 2","50 MBs | Availed","DAY 3","80 MBs | Availed","DAY 4","100 MBs | Availed","DAY 5","125 MBs | Availed","DAY 6","150 MBs | Availed","DAY 7","250 MBs"))==7,"dynamic day 7 (250 MBs)");
+ // v2.17 ZongLogic tests
+ t("com.zong.customercare".equals(Config.ZONG_PACKAGE),"zong package");
+ t(ZongLogic.isHome("Hello, Muhammad! Recharge Pay Loan 400 MB remaining Telecom Free MBs Home Usage Lumo Bundles Z Play"),"zong home detected");
+ t(ZongLogic.isFreeMbsTile("Free MBs"),"zong Free MBs tile");
+ t(ZongLogic.isDailyRewards("Daily Rewards Free Mode 100 MB Shuffle Rules History"),"zong daily rewards free mode");
+ t(ZongLogic.isFreeMode("Daily Rewards Free Mode Shuffle"),"zong free mode true");
+ t(!ZongLogic.isFreeMode("Daily Rewards Paid Mode Tap On Bubble"),"zong free mode false on paid");
+ t(ZongLogic.isPaidMode("Daily Rewards Paid Mode Tap On Bubble"),"zong paid mode true");
+ t(ZongLogic.isShuffleButton("Shuffle"),"zong shuffle button");
+ t(ZongLogic.isTapOnBubble("Daily Rewards Free Mode Tap On Bubble"),"zong tap on bubble");
+ t(ZongLogic.isProceedPopup("Enjoy your free daily reward after this short Ad. Proceed"),"zong proceed popup");
+ t(ZongLogic.isProceedButton("Proceed"),"zong proceed button");
+ t(ZongLogic.isPaidGameProofPopup("PAID GAME Congratulations! You have received 30MB in Free game today. You can come back tomorrow for free game. 7 Hrs 25 Mins 45 Secs"),"zong proof popup 30MB");
+ t(ZongLogic.isPaidGameProofPopup("Congratulations! You have received 250MB in Free game today."),"zong proof popup 250MB");
+ t(ZongLogic.isCloseX("×")&&ZongLogic.isCloseX("X"),"zong close X");
+ t(ZongLogic.isForbidden("Pay Now"),"zong Pay Now forbidden");
+ t(ZongLogic.isForbidden("Paid Game 1"),"zong Paid Game forbidden");
+ t(ZongLogic.isForbidden("Pay Loan"),"zong Pay Loan forbidden");
+ t(ZongLogic.isForbidden("Recharge"),"zong Recharge forbidden");
+ t(ZongLogic.isForbidden("My Bundles"),"zong My Bundles forbidden");
+ t(ZongLogic.isForbidden("Rs. 100 Shop"),"zong Rs 100 Shop forbidden");
+ t(ZongLogic.isBlocked("Enter OTP code"),"zong OTP blocked");
+ t(ZongLogic.isNonBubbleLabel("Shuffle")&&ZongLogic.isNonBubbleLabel("Rules")&&ZongLogic.isNonBubbleLabel("History"),"zong non-bubble labels skipped");
+ t(!ZongLogic.isNonBubbleLabel(""),"zong empty label bubble ok");
  System.out.println("Tests passed: "+n);}}

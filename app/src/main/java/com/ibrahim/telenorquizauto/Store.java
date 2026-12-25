@@ -29,14 +29,14 @@ final class Store{
  static int nextGeneration(Context c){int g=generation(c)+1;p(c).edit().putInt("claim_generation",g).commit();return g;}
  // v2.8 run mode of the current/last run (QuizLogic MODE_*). Kept after
  // the run stops so finish/debug/labels can still read it.
- static int runMode(Context c){return QuizLogic.normalizeMode(safeInt(c,"run_mode",QuizLogic.MODE_ALL));}
+ static int runMode(Context c){int m=safeInt(c,"run_mode",QuizLogic.MODE_ALL);return m==ZongLogic.MODE_ZONG?m:QuizLogic.normalizeMode(m);}
  static boolean isRecheck(Context c){return safeBool(c,"is_recheck",false);}
  static void setActive(Context c,boolean v){setActive(c,v,QuizLogic.MODE_ALL,false);}
  static void setActive(Context c,boolean v,int mode){setActive(c,v,mode,false);}
  // Fixes C7: commit() for active/stage/mode (critical run state).
  static void setActive(Context c,boolean v,int mode,boolean recheck){
   SharedPreferences.Editor e=p(c).edit().putBoolean("active",v);
-  if(v){int m=QuizLogic.normalizeMode(mode);
+  if(v){int m=(mode==ZongLogic.MODE_ZONG)?mode:QuizLogic.normalizeMode(mode);
    e.putInt("run_mode",m).putBoolean("is_recheck",recheck)
     .putLong("started",System.currentTimeMillis())
     .putInt("stage",QuizLogic.initialStage(m,claimedToday(c,"free_mbs_claimed_date"),claimedToday(c,"quiz_claimed_date")))
@@ -65,6 +65,7 @@ final class Store{
   if(doneTodayAfter(c,k))e.remove("fail_reason").remove("fail_date");
   if("free_mbs_claimed_date".equals(k))e.remove("free_fail").remove("free_fail_date");
   if("quiz_claimed_date".equals(k))e.remove("quiz_fail").remove("quiz_fail_date");
+  if("zong_claimed_date".equals(k))e.remove("zong_fail").remove("zong_fail_date");
   e.commit();updateWidget(c);
   if(doneToday(c)&&!wasDone)vibrate(c);}
  private static boolean doneTodayAfter(Context c,String k){
@@ -115,7 +116,7 @@ final class Store{
  static int safeInt(Context c,String k,int def){try{return p(c).getInt(k,def);}catch(Exception e){return def;}}
  static boolean safeBool(Context c,String k,boolean def){try{return p(c).getBoolean(k,def);}catch(Exception e){return def;}}
  static long safeLong(Context c,String k,long def){try{return p(c).getLong(k,def);}catch(Exception e){return def;}}
- static void updateWidget(Context c){try{QuizWidget.updateAll(c);}catch(Exception ignored){}}
+ static void updateWidget(Context c){try{QuizWidget.updateAll(c);}catch(Exception ignored){}try{ZongWidget.updateAll(c);}catch(Exception ignored){}}
  private static void vibrate(Context c){
   try{Vibrator v=(Vibrator)c.getSystemService(Context.VIBRATOR_SERVICE);if(v==null)return;
    if(Build.VERSION.SDK_INT>=26)v.vibrate(VibrationEffect.createOneShot(90,VibrationEffect.DEFAULT_AMPLITUDE));
